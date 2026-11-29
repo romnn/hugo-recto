@@ -571,14 +571,59 @@ a.external .icon {
 }
 
 .anchor {
+  position: relative;
   margin-inline-start: 0.25em;
   font-size: 0.75em;
   opacity: 0;
+  user-select: none;
 }
 
-:is(h2, h3, h4, h5, h6):hover > .anchor,
-.anchor:focus-visible {
+:is(h2, h3, h4, h5, h6, .def):hover > .anchor,
+.anchor:focus-visible,
+.anchor.is-copied {
   opacity: 1;
+}
+
+/* A followed `#` link has copied the section's address, which a small note says for a moment. */
+.anchor.is-copied::after {
+  content: "Link copied";
+  position: absolute;
+  bottom: calc(100% + 0.3rem);
+  left: 50%;
+  padding: 0.15rem 0.45rem;
+  border-radius: 0.25rem;
+  background: var(--body-color);
+  color: var(--body-background);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* A documented name, such as a flag, with an address of its own; the one the address points at is
+   tinted so the eye finds it.
+   Its `#` takes no room, so the text after the name, often a comma, keeps its place, and on hover
+   the `#` covers that text for as long as it shows. */
+.def {
+  position: relative;
+  white-space: nowrap;
+}
+
+.def > .anchor {
+  position: absolute;
+  left: 100%;
+  margin: 0;
+  padding-inline: 0.2em 0.3em;
+  background: var(--body-background);
+  font-size: 0.85em;
+}
+
+.prose .def:target > code {
+  border-color: var(--selection);
+  background-color: var(--selection);
 }
 
 .prose :where(a):hover {
@@ -738,11 +783,18 @@ a.external .icon {
   color: var(--muted);
 }
 
-/* Code blocks */
+/* Code blocks: an optional header, then the code beside an optional gutter of line numbers and
+   change signs, then the button of a collapsed block. */
 .code {
+  /* A highlighted line, and an inserted and a removed one. */
+  --code-mark: color-mix(in oklab, var(--accent) 13%, transparent);
+  --code-ins: light-dark(rgb(26 127 55 / 12%), rgb(63 185 80 / 15%));
+  --code-del: light-dark(rgb(207 34 46 / 10%), rgb(248 81 73 / 14%));
+  --code-ins-sign: light-dark(#1a7f37, #56d364);
+  --code-del-sign: light-dark(#cf222e, #ff7b72);
+  --code-rule: color-mix(in oklab, var(--code-text) 10%, transparent);
+
   position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
   margin: 1rem 0;
   border: 1px solid var(--gray-200);
   border-radius: var(--radius);
@@ -753,16 +805,27 @@ a.external .icon {
   line-height: 1.6;
 }
 
-.code--numbered {
+.code__view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.code--gutter .code__view {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
+/* Every row is one line of the source, never wrapped, so the marks the render hook draws a line
+   height apart stay on their lines; they start at the top of the text, inside the padding, and the
+   band repeats sideways under code that scrolls. */
 .code pre {
   margin: 0;
   padding: 0.95rem 1.1rem;
   scrollbar-width: thin;
   font: inherit;
   tab-size: 2;
+  white-space: pre;
+  background-origin: content-box;
+  background-repeat: repeat-x;
 }
 
 /* The browser gives `code` its own monospace face, which would set the code's lines at another
@@ -770,10 +833,6 @@ a.external .icon {
 .code code {
   font: inherit;
 }
-
-/* The browser gives `code` its own monospace face, which would set the code's lines at another
-   height than the line numbers beside them. */
-
 
 .code .code__body {
   overflow-x: auto;
@@ -783,6 +842,102 @@ a.external .icon {
   color: var(--code-faint);
   text-align: right;
   user-select: none;
+}
+
+/* With change signs the gutter keeps only a little end padding, so a sign sits by its line yet
+   code scrolled sideways does not run into it. */
+.code--gutter .code__lines:has(.code__sign) {
+  padding-inline-end: 0.4rem;
+}
+
+.code__sign--ins {
+  color: var(--code-ins-sign);
+}
+
+.code__sign--del {
+  color: var(--code-del-sign);
+}
+
+/* A file name, or the terminal a shell block runs in, labels the block, and the copy button joins
+   it. */
+.code__header {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.4rem 0.25rem 1.1rem;
+  border-bottom: 1px solid var(--code-rule);
+  color: var(--code-faint);
+  font-size: 0.8125rem;
+}
+
+.code__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: color-mix(in oklab, var(--code-text) 70%, var(--code-background));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.code__header .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.code__header .code__copy {
+  position: static;
+}
+
+.code--terminal .code__title {
+  color: var(--code-faint);
+}
+
+/* A collapsed block shows its first lines, and the top of the next one fading out above the button
+   that shows the rest. */
+@media (scripting: enabled) {
+  .code--collapsed .code__view {
+    max-height: calc(0.95rem + (var(--collapse) + 0.75) * 1lh);
+    overflow: hidden;
+    mask-image: linear-gradient(#000 calc(100% - 1.25lh), transparent);
+  }
+}
+
+.code__more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0.45rem;
+  border: 0;
+  border-top: 1px solid var(--code-rule);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: none;
+  color: var(--code-faint);
+  font: 500 0.8125rem/1.4 var(--font-text);
+  cursor: pointer;
+}
+
+.code__more:hover {
+  color: var(--code-text);
+}
+
+.code__more .icon {
+  width: 14px;
+  height: 14px;
+  transform: rotate(90deg);
+  transition: transform 0.1s ease-in-out;
+}
+
+.code__more[aria-expanded="true"] .icon {
+  transform: rotate(-90deg);
+}
+
+@media (scripting: none) {
+  .code__more {
+    display: none;
+  }
 }
 
 /* The copy button is a bare icon in the code's quietest color, so it stays out of the way yet is
@@ -811,18 +966,82 @@ a.external .icon {
 
 /* A copy button holds a copy icon and a check mark, and shows the check mark for a moment after
    copying. */
-:is(.code__copy, [data-copy]) .icon:last-child,
+:is(.code__copy, [data-copy], .page-tools__copy) .icon:nth-of-type(2),
 .is-copied .icon:first-child {
   display: none;
 }
 
-.is-copied .icon:last-child {
+.is-copied .icon:nth-of-type(2) {
   display: block;
 }
 
 .is-copied,
 .code__copy.is-copied:hover {
   color: var(--accent);
+}
+
+/* Tabs of interchangeable examples; without script, and in print, every panel shows under its
+   label instead. */
+.tabs {
+  margin: 1rem 0;
+}
+
+.tabs__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.tabs__list [role="tab"] {
+  margin-bottom: -1px;
+  padding: 0.35rem 0.6rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.tabs__list [role="tab"]:hover {
+  color: var(--body-color);
+}
+
+.tabs__list [role="tab"][aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--body-color);
+}
+
+.tabs__panel > .code:first-of-type {
+  margin-top: 0.6rem;
+}
+
+.tabs__panel:focus-visible {
+  outline-offset: 4px;
+}
+
+.tabs__label {
+  display: none;
+  margin: 1rem 0 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+@media (scripting: none) {
+  .tabs__list {
+    display: none;
+  }
+
+  .tabs__panel[hidden] {
+    display: block;
+  }
+
+  .tabs__label {
+    display: block;
+  }
 }
 
 /* Callouts from GitHub's `> [!NOTE]` syntax */
@@ -861,6 +1080,56 @@ a.external .icon {
   margin-bottom: 0;
 }
 
+/* "Copy page" sits at the end of the page's title. */
+.page-tools {
+  float: right;
+  margin: 0.45rem 0 0.5rem 1rem;
+}
+
+/* The landing page's title is larger and set lower, below the hero's own top padding. */
+.landing > .page-tools {
+  margin-top: 1.3rem;
+}
+
+.page-tools__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem 0.3rem 0.55rem;
+  border: 1px solid var(--gray-200);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.page-tools__copy:hover {
+  border-color: var(--faint);
+  color: var(--body-color);
+}
+
+.page-tools__copy .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.page-tools__copy[hidden] {
+  display: none;
+}
+
+@media (scripting: none) {
+  button.page-tools__copy {
+    display: none;
+  }
+
+  a.page-tools__copy[hidden] {
+    display: inline-flex;
+  }
+}
+
 /* Page footer */
 .page-footer {
   display: grid;
@@ -871,11 +1140,23 @@ a.external .icon {
   border-top: 1px solid var(--gray-200);
 }
 
+.page-footer__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+
 .page-footer__edit {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  justify-self: start;
+}
+
+.page-footer__updated {
+  margin: 0 0 0 auto;
+  color: var(--muted);
 }
 
 .page-footer__edit .icon {
@@ -1002,8 +1283,11 @@ a.external .icon {
   padding: 0.55rem 1.15rem;
   border: 1px solid var(--gray-200);
   border-radius: var(--radius);
+  background: none;
   color: var(--body-color);
+  font: inherit;
   font-weight: 600;
+  cursor: pointer;
 }
 
 .button:hover {
@@ -1157,6 +1441,93 @@ a.external .icon {
   color: var(--accent);
 }
 
+/* Keyboard shortcuts: a quiet line below the menu opens the list, as `?` does. */
+.shortcuts-trigger {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0.32rem 0.55rem;
+  border: 0;
+  background: none;
+  color: var(--faint);
+  font: inherit;
+  cursor: pointer;
+}
+
+.shortcuts-trigger:hover {
+  color: var(--body-color);
+}
+
+.shortcuts-trigger kbd {
+  min-width: 1.25rem;
+  text-align: center;
+}
+
+.shortcuts {
+  width: min(22rem, calc(100vw - 2rem));
+  margin: 18vh auto auto;
+  padding: 0.75rem 1rem 1.1rem;
+  border: 1px solid var(--gray-200);
+  border-radius: 0.6rem;
+  background: var(--body-background);
+  color: var(--body-color);
+  box-shadow: 0 16px 48px var(--shadow);
+}
+
+.shortcuts::backdrop {
+  background: rgb(10 12 16 / 40%);
+}
+
+.shortcuts__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -0.5rem 0.5rem 0;
+}
+
+.shortcuts__head h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.shortcuts__head .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.shortcuts__list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem 1.25rem;
+  align-items: center;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.shortcuts__list dt {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.shortcuts__list dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Text for assistive technology alone. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Narrow screens: a header bar and a menu drawer, as in hugo-book. */
 .topbar,
 .menu-toggle,
@@ -1249,19 +1620,42 @@ a.external .icon {
   }
 }
 
+/* Print shows every line of a collapsed block and every tab under its label, and keeps the marked
+   lines' tints even where background graphics are off. */
 @media print {
   .topbar,
   .sidebar,
   .toc,
   .toc-inline,
   .page-footer,
+  .page-tools,
   .code__copy,
+  .code__more,
+  .tabs__list,
   .anchor {
     display: none !important;
   }
 
   .shell,
   .shell--wide {
+    display: block;
+  }
+
+  .code--collapsed .code__view {
+    max-height: none;
+    mask-image: none;
+  }
+
+  .code--marked pre {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .tabs__panel[hidden] {
+    display: block;
+  }
+
+  .tabs__label {
     display: block;
   }
 }

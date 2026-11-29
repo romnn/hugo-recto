@@ -1,0 +1,15 @@
+{{- /* The keyboard shortcuts, which `?` and the button below the menu open; the form closes the dialog without script. */ -}}
+<dialog class="shortcuts" id="recto-shortcuts" aria-labelledby="recto-shortcuts-title">
+  <form method="dialog" class="shortcuts__head">
+    <h2 id="recto-shortcuts-title">Keyboard shortcuts</h2>
+    <button class="icon-button" aria-label="Close">{{ partial "recto/icon.html" "close" }}</button>
+  </form>
+  <dl class="shortcuts__list">
+    <dt><kbd>/</kbd> <kbd>⌘ K</kbd> <kbd>Ctrl K</kbd></dt>
+    <dd>Search</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt>
+    <dd>Previous or next page</dd>
+    <dt><kbd>?</kbd></dt>
+    <dd>Show these shortcuts</dd>
+  </dl>
+</dialog>

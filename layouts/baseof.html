@@ -28,6 +28,9 @@
     {{- end }}
   </div>
   {{- partial "recto/search.html" . }}
+  {{- partial "recto/shortcuts.html" . }}
+  {{- /* recto.js says here what a control did, such as copying a link, for assistive technology. */}}
+  <div class="visually-hidden" role="status" id="recto-status"></div>
   {{- if hugo.IsServer }}
   {{- partial "recto/dev-picker.html" . }}
   {{- end }}

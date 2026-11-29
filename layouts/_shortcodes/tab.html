@@ -1,0 +1,14 @@
+{{- /* One tab of a `tabs` group; `name` is the choice it stands for and `label` what the reader sees, `name` by default. */ -}}
+{{- $name := .Get "name" | default "" }}
+{{- if not (and $name .Parent (eq .Parent.Name "tabs")) }}
+  {{- errorf "recto: tab goes inside tabs and needs a name, as in {{< tab name=\"cargo\" label=\"Cargo\" >}}: %s" .Position }}
+{{- end }}
+{{- $label := .Get "label" | default $name }}
+{{- $index := len (.Parent.Store.Get "tabs" | default slice) }}
+{{- /* The ids number the group on the page and the tab in the group; the name is only the stored choice. */}}
+{{- $id := printf "tabs-%d-%d" .Parent.Ordinal $index }}
+{{- .Parent.Store.Add "tabs" (slice (dict "id" $id "name" $name "label" $label)) }}
+<div class="tabs__panel" role="tabpanel" id="{{ $id }}" aria-labelledby="{{ $id }}-tab" tabindex="0"{{ if $index }} hidden{{ end }}>
+  <p class="tabs__label" data-pagefind-ignore>{{ $label }}</p>
+  {{ .Inner | .Page.RenderString (dict "display" "block") }}
+</div>

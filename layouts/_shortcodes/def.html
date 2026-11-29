@@ -1,0 +1,9 @@
+{{- /* A documented name, such as a flag or an error code, as inline code with a stable address of its own:
+       {{< def "flag-config" >}}--config <path>{{< /def >}} is reached at #flag-config.
+       The address is explicit so that renaming the text, or a heading of the same name, never moves it. */ -}}
+{{- $id := .Get 0 | default "" }}
+{{- if not $id }}
+  {{- errorf "recto: def needs an address, as in {{< def \"flag-config\" >}}: %s" .Position }}
+{{- end -}}
+<span class="def" id="{{ $id }}"><code>{{ string .Inner }}</code><a class="anchor" href="#{{ $id }}" aria-label="Link to {{ string .Inner }}" data-pagefind-ignore>#</a></span>
+{{- /* No line break may follow, since the name usually sits inside a sentence or a table cell. */ -}}

@@ -2,3 +2,12 @@
 [module.hugoVersion]
 # The templates read site.Language.Locale, which Hugo 0.158 introduced.
 min = "0.158.0"
+
+# An index of the site for language models, from https://llmstxt.org/, written by home.llms.txt.
+# A site turns it on with the built-in `markdown` format, whose page copies it links to:
+# outputs.home = ["html", "rss", "markdown", "llms"], and "markdown" for section and page.
+[outputFormats.llms]
+mediaType = "text/plain"
+baseName = "llms"
+isPlainText = true
+notAlternative = true

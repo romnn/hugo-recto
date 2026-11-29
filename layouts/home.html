@@ -1,5 +1,6 @@
 {{- define "main" }}
 <div class="landing" data-pagefind-body>
+  {{- partial "recto/page-tools.html" . }}
   {{- with .Params.hero }}
   <header class="hero">
     <h1 class="hero__title">{{ $.Title }}</h1>
@@ -36,5 +37,6 @@
   <div class="prose">
     {{ .Content }}
   </div>
+  {{- partial "recto/page-footer.html" . }}
 </div>
 {{- end }}
