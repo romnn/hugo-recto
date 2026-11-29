@@ -1,11 +1,12 @@
 {{- /* The search dialog: a query field over a list of results and, on wide screens, a preview of the selected one.
-       recto.js loads the index and MiniSearch the first time the dialog opens or a search button is pointed at, so a page
+       recto.js loads the index, MiniSearch and fzf the first time the dialog opens or a search button is pointed at, so a page
        that never searches never loads them.
        A site without the `searchindex` output has no index, and the dialog says so. */ -}}
 {{- $minisearch := resources.Get "recto/vendor/minisearch.js" | minify | fingerprint }}
+{{- $fzf := resources.Get "recto/vendor/fzf.js" | minify | fingerprint }}
 {{- $index := "" }}
 {{- with site.Home.OutputFormats.Get "searchindex" }}{{ $index = .RelPermalink }}{{ end }}
-<dialog class="search" id="recto-search" aria-label="Search" data-base-url="{{ site.Home.RelPermalink }}" data-index="{{ $index }}" data-minisearch="{{ $minisearch.RelPermalink }}">
+<dialog class="search" id="recto-search" aria-label="Search" data-base-url="{{ site.Home.RelPermalink }}" data-index="{{ $index }}" data-minisearch="{{ $minisearch.RelPermalink }}" data-fzf="{{ $fzf.RelPermalink }}">
   <div class="search__field">
     {{ partial "recto/icon.html" "search" }}
     <input type="text" role="combobox" aria-expanded="false" aria-controls="recto-search-results" aria-autocomplete="list" aria-label="Search the documentation" placeholder="Search {{ site.Title }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">

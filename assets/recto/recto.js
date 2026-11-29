@@ -442,11 +442,12 @@ if (dialog) {
   const load = () => {
     engine ??= Promise.all([
       import(dialog.dataset.minisearch),
+      import(dialog.dataset.fzf),
       fetch(dialog.dataset.index, { cache: "no-cache" }).then((response) => {
         if (!dialog.dataset.index || !response.ok) throw new Error("no search index");
         return response.json();
       }),
-    ]).then(([{ default: MiniSearch }, pages]) => {
+    ]).then(([{ default: MiniSearch }, { Fzf }, pages]) => {
       const all = records(pages);
       const words = new MiniSearch({
         // Breadcrumbs only place a result, so a word in a section's name does not rank every page below it.
@@ -454,7 +455,8 @@ if (dialog) {
         searchOptions: { prefix: true, boost: { title: 3 } },
       });
       words.addAll(all.map(({ title, text }, id) => ({ id, title, text })));
-      return { all, words };
+      const names = new Fzf(all, { selector: (record) => record.title, casing: "smart-case" });
+      return { all, words, names };
     });
     engine.catch(() => {
       engine = null;
@@ -477,36 +479,63 @@ if (dialog) {
     } catch {}
   };
 
+  // How many slips turn one word into the other, where a slip is a letter added, dropped, changed,
+  // or swapped with its neighbour: `hlep` is one slip from `help`.
+  // MiniSearch counts a swap as two changes, so it finds candidates and this decides.
+  const slips = (a, b) => {
+    const rows = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j += 1) rows[0][j] = j;
+    for (let i = 1; i <= a.length; i += 1) {
+      for (let j = 1; j <= b.length; j += 1) {
+        const change = a[i - 1] === b[j - 1] ? 0 : 1;
+        rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + change);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+        }
+      }
+    }
+    return rows[a.length][b.length];
+  };
+
   // A name without its argument: `--config <path>` is `--config`.
   const withoutArgument = (title) => title.replace(/\s+<[^>]*>$/, "");
 
   // The name a title is looked up by: `--config <path>` is `config`.
   const bare = (title) => withoutArgument(title).toLowerCase().replace(/^-+/, "").trim();
 
-  // Where the query's letters occur in order in `text`, as start and end offsets, when they lie
-  // close enough together to mean something: `unkfld` in `unknown-fields`.
-  // Each place the first letter occurs starts a try, which takes each next letter where it first
-  // follows, and the tightest try wins, so `dcd` finds the "decoding" in "Serde and decoding".
-  const subsequence = (text, query) => {
-    const lower = text.toLowerCase();
-    const letters = query.toLowerCase().replace(/\s+/g, "");
-    let best = null;
-    for (let start = lower.indexOf(letters[0]); start >= 0; start = lower.indexOf(letters[0], start + 1)) {
-      const ranges = [start, start + 1];
-      let at = start + 1;
-      for (const letter of letters.slice(1)) {
-        at = lower.indexOf(letter, at);
-        if (at < 0) break;
-        if (ranges[ranges.length - 1] === at) ranges[ranges.length - 1] = at + 1;
-        else ranges.push(at, at + 1);
-        at += 1;
-      }
-      if (at < 0) break;
-      const span = at - start;
-      if (!best || span < best.span) best = { ranges, span };
+  // The words of a title, split at separators, case humps and digits: `ShowPetById` is "Show",
+  // "Pet", "By", "Id", and `unknown-fields` is "unknown", "fields".
+  const titleWords = (text) =>
+    [...text.matchAll(/\p{Lu}+(?=\p{Lu}\p{Ll})|\p{Lu}?\p{Ll}+|\p{Lu}+|\p{N}+|\p{L}+/gu)].map((found) => ({
+      at: found.index,
+      text: found[0].toLowerCase(),
+    }));
+
+  // Whether fzf's match of a title is a real abbreviation: it enters every word it touches at the
+  // word's first letter, as `unkfld` does "unknown-fields", and skips no more letters inside those
+  // words than it matches.
+  // Letters picked from the middle of words, as `test` from "What exists today", or spread thin
+  // across them, as `test` from "TypeScript", make a weak match that is left out.
+  const abbreviates = (title, positions) => {
+    let skipped = 0;
+    for (const { at, text } of titleWords(title)) {
+      const inside = [...positions].filter((position) => position >= at && position < at + text.length);
+      if (inside.length === 0) continue;
+      if (Math.min(...inside) !== at) return false;
+      skipped += Math.max(...inside) - at + 1 - inside.length;
     }
-    return best && best.span <= 3 * letters.length ? best : null;
+    return skipped <= positions.size;
   };
+
+  // Positions of matched letters as start and end offsets of each run.
+  const runs = (positions) =>
+    [...positions]
+      .sort((a, b) => a - b)
+      .reduce((ranges, position) => {
+        if (ranges[ranges.length - 1] === position) ranges[ranges.length - 1] += 1;
+        else ranges.push(position, position + 1);
+        return ranges;
+      }, []);
 
   // The ranges of `text` that hold any of the words.
   const occurrences = (text, words) => {
@@ -515,12 +544,13 @@ if (dialog) {
   };
 
   // The results, best first: a name or heading the query spells exactly; then records holding
-  // every word of the query, or the start of each; then names and headings holding its letters in
-  // order; then, only when nothing holds the query's words as typed, records that hold them with a
-  // typo, whose corrected words are marked.
+  // every word of the query, or the start of each; then names and headings fzf matches, in fzf's
+  // order, unless the match is weak.
+  // Only when nothing matched comes the last try: records holding the words with a typo, whose
+  // corrected words are marked.
   // `#` before a query searches headings alone.
   // Each destination is listed once, at its best place.
-  const match = ({ all, words }, query) => {
+  const match = ({ all, words, names }, query) => {
     let needle = query.trim();
     const headingsOnly = needle.startsWith("#");
     if (headingsOnly) needle = needle.slice(1).trim();
@@ -533,18 +563,25 @@ if (dialog) {
       .filter((record) => allowed(record) && bare(record.title) === exact)
       .map((record) => ({ type: "result", record, ranges: [0, withoutArgument(record.title).length], terms: queryWords }));
     const settings = { combineWith: "AND", fields: headingsOnly ? ["title"] : undefined, filter: (result) => allowed(all[result.id]) };
+    // Words as typed match whole or by their start; a word with a typo must be a whole word one
+    // slip away, or two for a word of eight letters or more.
     const search = (fuzzy) =>
-      words.search(needle, { ...settings, fuzzy }).map((result) => {
-        const record = all[result.id];
-        return { type: "result", record, ranges: occurrences(record.title, result.terms), terms: result.terms };
-      });
+      words
+        .search(needle, { ...settings, fuzzy, prefix: !fuzzy })
+        .filter(
+          (result) =>
+            !fuzzy || result.terms.every((term) => queryWords.some((word) => slips(word, term) <= (word.length < 8 ? 1 : 2))),
+        )
+        .map((result) => {
+          const record = all[result.id];
+          return { type: "result", record, ranges: occurrences(record.title, result.terms), terms: result.terms };
+        });
     const worded = search(false);
-    const abbreviated = all
-      .filter(allowed)
-      .map((record) => ({ type: "result", record, terms: queryWords, ...subsequence(record.title, needle) }))
-      .filter((hit) => hit.ranges)
-      .sort((a, b) => a.span - b.span || a.record.title.length - b.record.title.length);
-    const misspelled = spelled.length === 0 && worded.length === 0 ? search(FUZZY) : [];
+    const abbreviated = names
+      .find(needle.replace(/\s+/g, ""))
+      .filter(({ item, positions }) => allowed(item) && abbreviates(item.title, positions))
+      .map(({ item, positions }) => ({ type: "result", record: item, ranges: runs(positions), terms: queryWords }));
+    const misspelled = spelled.length + worded.length + abbreviated.length === 0 ? search(FUZZY) : [];
 
     const seen = new Set();
     return [...spelled, ...worded, ...abbreviated, ...misspelled].filter((hit) => !seen.has(hit.record.url) && seen.add(hit.record.url));
