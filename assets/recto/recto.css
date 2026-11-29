@@ -53,8 +53,8 @@
   --radius: 0.5rem;
   --menu-width: 16rem;
   --toc-width: 16rem;
-  /* Wide enough for about 100 columns of code; running text keeps to --measure within it. */
-  --content-max-width: 55rem;
+  /* Wide enough for about 105 columns of code; running text keeps to --measure within it. */
+  --content-max-width: 58rem;
   --layout-max-width: 100rem;
 }
 
@@ -197,7 +197,7 @@ a.external .icon {
 
 .main {
   min-width: 0;
-  padding: 2.75rem clamp(1.25rem, 4vw, 3.5rem) 4rem;
+  padding: 2.75rem clamp(1.25rem, 2.5vw, 2rem) 4rem;
 }
 
 .page {
