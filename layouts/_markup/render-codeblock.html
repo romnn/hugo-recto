@@ -56,7 +56,7 @@
 {{- $collapsed := and (gt $collapse 0) (gt (len $lines) $collapse) }}
 {{- $title := .Attributes.title }}
 {{- $terminal := in (slice "sh" "bash" "shell" "console") $lang }}
-{{- $copy := printf `<button type="button" class="icon-button code__copy" aria-label="Copy code" data-pagefind-ignore>%s%s</button>` (partial "recto/icon.html" "copy") (partial "recto/icon.html" "check") | safeHTML }}
+{{- $copy := printf `<button type="button" class="icon-button code__copy" aria-label="Copy code">%s%s</button>` (partial "recto/icon.html" "copy") (partial "recto/icon.html" "check") | safeHTML }}
 
 <div class="code
   {{- if or $lineNumbers $diff }} code--gutter{{ end }}
@@ -74,7 +74,7 @@
   {{- if $diff }}
   {{- /* The gutter's signs are hidden from assistive technology, which reads the same lines here instead, as runs
          such as "4–6". */}}
-  <p class="visually-hidden" data-pagefind-ignore>
+  <p class="visually-hidden">
     {{- range $kind := slice "ins" "del" }}
       {{- $spans := slice }}
       {{- $start := 0 }}
@@ -96,7 +96,7 @@
   {{- end }}
   <div class="code__view">
     {{- if or $lineNumbers $diff }}
-    <pre class="code__lines" aria-hidden="true" data-pagefind-ignore{{ with $style }} style="{{ . | safeCSS }}"{{ end }}>
+    <pre class="code__lines" aria-hidden="true"{{ with $style }} style="{{ . | safeCSS }}"{{ end }}>
       {{- range $i, $mark := $marks }}
         {{- if $lineNumbers }}{{ add $i 1 }}{{ end }}
         {{- if $diff }}
@@ -112,7 +112,7 @@
     <pre class="code__body"{{ with $style }} style="{{ . | safeCSS }}"{{ end }}><code class="language-{{ $lang }}">{{ .Inner }}</code></pre>
   </div>
   {{- if $collapsed }}
-  <button type="button" class="code__more" aria-expanded="false" data-pagefind-ignore><span>Show all {{ len $lines }} lines</span>{{ partial "recto/icon.html" "chevron" }}</button>
+  <button type="button" class="code__more" aria-expanded="false"><span>Show all {{ len $lines }} lines</span>{{ partial "recto/icon.html" "chevron" }}</button>
   {{- end }}
   {{- if not (or $title $terminal) }}
   {{- $copy }}

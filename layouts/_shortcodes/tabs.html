@@ -11,7 +11,7 @@
 {{- /* The tabs render first and record themselves, so the list can be written above them. */}}
 {{- $panels := .Inner }}
 <div class="tabs" data-group="{{ $group }}">
-  <div class="tabs__list" role="tablist" data-pagefind-ignore>
+  <div class="tabs__list" role="tablist">
     {{- range $i, $tab := .Store.Get "tabs" }}
     <button type="button" role="tab" id="{{ $tab.id }}-tab" aria-controls="{{ $tab.id }}" aria-selected="{{ eq $i 0 }}" tabindex="{{ cond (eq $i 0) 0 -1 }}" data-choice="{{ $tab.name }}">{{ $tab.label }}</button>
     {{- end }}

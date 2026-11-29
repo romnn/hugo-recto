@@ -1331,11 +1331,12 @@ a.external .icon {
   line-height: 1.5;
 }
 
-/* Search */
+/* Search: the query field over the results and, on wide screens, a preview of the selected one.
+   The panes show only once there is something to list. */
 .search {
-  width: min(38rem, calc(100vw - 2rem));
-  max-height: min(34rem, calc(100vh - 6rem));
-  margin: 12vh auto auto;
+  width: min(62rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 4rem);
+  margin: 10vh auto auto;
   padding: 0;
   border: 1px solid var(--gray-200);
   border-radius: 0.6rem;
@@ -1359,7 +1360,6 @@ a.external .icon {
   align-items: center;
   gap: 0.6rem;
   padding: 0 0.9rem;
-  border-bottom: 1px solid var(--gray-200);
   color: var(--muted);
 }
 
@@ -1377,68 +1377,187 @@ a.external .icon {
   outline: none;
 }
 
-.search__field input::-webkit-search-cancel-button {
+.search__panes {
+  display: grid;
+  grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
+  height: min(30rem, calc(100vh - 14rem));
+  border-top: 1px solid var(--gray-200);
+}
+
+.search__panes:has(.search__results:empty),
+/* An empty status stays in the page, so screen readers already know it when its first message
+   arrives; it only gives up its room. */
+.search__message:empty {
+  padding: 0;
+  border: 0;
+}
+
+/* Recent searches and messages have nothing to preview, so the list takes only the room it needs. */
+.search__panes:not(:has(.search__hit[href])) {
+  grid-template-columns: minmax(0, 1fr);
+  height: auto;
+}
+
+.search__panes:not(:has(.search__hit[href])) .search__preview {
   display: none;
 }
 
 .search__results {
   overflow-y: auto;
   padding: 0.35rem;
-}
-
-.search__results:empty {
-  display: none;
+  overscroll-behavior: contain;
 }
 
 .search__message {
   margin: 0;
-  padding: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-top: 1px solid var(--gray-200);
   color: var(--muted);
   font-size: 0.9rem;
 }
 
-.search__group + .search__group {
-  margin-top: 0.2rem;
-  padding-top: 0.2rem;
-  border-top: 1px solid var(--gray-200);
-}
-
 .search__hit {
-  display: block;
-  padding: 0.5rem 0.65rem;
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.35rem;
+  align-items: baseline;
+  padding: 0.4rem 0.6rem 0.4rem 0.4rem;
   border-radius: var(--radius);
   color: inherit;
+  cursor: pointer;
 }
 
-.search__hit--section {
-  margin-left: 0.9rem;
-}
-
-.search__hit[aria-selected="true"],
-.search__hit:hover {
+.search__hit[aria-selected="true"] {
   background: var(--gray-100);
 }
 
+.search__glyph {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.search__hit[aria-selected="true"] .search__glyph {
+  color: var(--accent);
+}
+
+.search__text {
+  display: grid;
+  min-width: 0;
+}
+
+.search__title,
+.search__crumb {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .search__title {
-  display: block;
-  font-weight: 600;
-}
-
-.search__hit--section .search__title {
+  font-size: 0.9375rem;
   font-weight: 500;
-  font-size: 0.92rem;
 }
 
-.search__excerpt {
-  display: block;
-  color: var(--muted);
-  font-size: 0.85rem;
-  line-height: 1.45;
-}
-
-.search__excerpt mark {
+.search__title mark {
   background: none;
   color: var(--accent);
+  font-weight: 650;
+}
+
+.search__crumb {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* The preview is set smaller than a page, and marks the query's words and the result's own name
+   or row. */
+.search__preview {
+  overflow-y: auto;
+  padding: 0.25rem 1.25rem 1.5rem;
+  border-left: 1px solid var(--gray-200);
+  font-size: 0.875rem;
+  overscroll-behavior: contain;
+}
+
+.search__preview:empty {
+  background: var(--panel);
+}
+
+.search__preview .prose :where(h1) {
+  font-size: 1.5rem;
+}
+
+.search__preview .prose :where(h2) {
+  margin-top: 1rem;
+  font-size: 1.2rem;
+}
+
+.search__preview .prose :where(h3) {
+  font-size: 1.05rem;
+}
+
+.search__preview .code {
+  font-size: 0.8125rem;
+}
+
+.search__preview .tabs__label {
+  display: block;
+}
+
+/* The preview leaves out line numbers, so a numbered block has one column. */
+.search__preview .code__view {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.search__preview mark {
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--accent) 22%, transparent);
+  color: inherit;
+}
+
+.search__preview .is-target {
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, var(--accent) 9%, transparent);
+  box-shadow: 0 0 0 0.3rem color-mix(in oklab, var(--accent) 9%, transparent);
+}
+
+.search__help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+  border-top: 1px solid var(--gray-200);
+  color: var(--faint);
+  font-size: 0.75rem;
+}
+
+.search__help kbd {
+  margin-inline-end: 0.2rem;
+  padding: 0 0.3rem;
+  font-size: 0.6875rem;
+}
+
+.search__keys {
+  margin-left: auto;
+}
+
+/* On a phone the results take the whole width and the preview and key hints go. */
+@media (max-width: 48rem) {
+  .search {
+    margin-top: 1rem;
+  }
+
+  .search__panes {
+    grid-template-columns: minmax(0, 1fr);
+    height: min(30rem, calc(100vh - 10rem));
+  }
+
+  .search__preview,
+  .search__keys {
+    display: none;
+  }
 }
 
 /* Keyboard shortcuts: a quiet line below the menu opens the list, as `?` does. */

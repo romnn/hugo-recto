@@ -1,0 +1,18 @@
+{{- /* The search index: one record for each published page, with its address, its title, the trail of sections above it,
+       and its rendered text as HTML.
+       recto.js parses the HTML once and draws from it everything the search shows: the page's lead, its sections, the
+       names documented with `def`, and the preview of each. */ -}}
+{{- /* A trail leaves out the home page and the documentation's own section, which every page shares. */}}
+{{- $root := site.GetPage (printf "/%s" (site.Params.recto.section | default "docs")) }}
+{{- $records := slice }}
+{{- range where (where site.Pages "Kind" "in" (slice "home" "section" "page")) "Params.hidden" "!=" true }}
+  {{- $trail := slice }}
+  {{- range .Ancestors.Reverse }}
+    {{- if not (or .IsHome (eq . $root)) }}{{ $trail = $trail | append .LinkTitle }}{{ end }}
+  {{- end }}
+  {{- $url := .RelPermalink }}
+  {{- with .OutputFormats.Get "html" }}{{ $url = .RelPermalink }}{{ end }}
+  {{- $records = $records | append (dict "url" $url "title" .LinkTitle "trail" (delimit $trail " › ") "html" (string .Content)) }}
+{{- end }}
+{{- /* The HTML stays as it is, rather than with every angle bracket escaped, which makes the index a quarter larger. */}}
+{{- jsonify (dict "noHTMLEscape" true) $records }}

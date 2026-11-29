@@ -1,5 +1,5 @@
 {{- define "main" }}
-<div class="landing" data-pagefind-body>
+<div class="landing">
   {{- partial "recto/page-tools.html" . }}
   {{- with .Params.hero }}
   <header class="hero">
@@ -10,7 +10,7 @@
     {{- with .command }}
     <div class="hero__command">
       <code>{{ . }}</code>
-      <button type="button" class="icon-button" data-copy="{{ . }}" aria-label="Copy command" data-pagefind-ignore>{{ partial "recto/icon.html" "copy" }}{{ partial "recto/icon.html" "check" }}</button>
+      <button type="button" class="icon-button" data-copy="{{ . }}" aria-label="Copy command">{{ partial "recto/icon.html" "copy" }}{{ partial "recto/icon.html" "check" }}</button>
     </div>
     {{- end }}
     {{- with .actions }}
