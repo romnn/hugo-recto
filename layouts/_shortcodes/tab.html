@@ -9,6 +9,6 @@
 {{- $id := printf "tabs-%d-%d" .Parent.Ordinal $index }}
 {{- .Parent.Store.Add "tabs" (slice (dict "id" $id "name" $name "label" $label)) }}
 <div class="tabs__panel" role="tabpanel" id="{{ $id }}" aria-labelledby="{{ $id }}-tab" tabindex="0"{{ if $index }} hidden{{ end }}>
-  <p class="tabs__label" data-pagefind-ignore>{{ $label }}</p>
+  <p class="tabs__label">{{ $label }}</p>
   {{ .Inner | .Page.RenderString (dict "display" "block") }}
 </div>

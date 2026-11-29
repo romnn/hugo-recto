@@ -293,80 +293,570 @@ document.querySelector(".sidebar")?.addEventListener("click", (event) => {
   if (event.target.closest("a") && menuToggle) menuToggle.checked = false;
 });
 
-// Search dialog backed by the Pagefind index; `openSearch` opens it, optionally with a query to run.
+// Marking the query's words, shared by the search's rows and preview and the page a result opens.
+// A pattern matches any of the words longer than a letter at the start of a word, and takes the
+// whole word, so `show` marks all of `ShowPetById`.
+// Words end at spaces and punctuation, as they do for the index.
+const WORD = "[^\\n\\r\\p{Z}\\p{P}]";
+const wordPattern = (words) => {
+  const escaped = words.filter((word) => word.length > 1).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return escaped.length > 0 ? new RegExp(`(?<!${WORD})(?:${escaped.join("|")})${WORD}*`, "giu") : null;
+};
+
+// Text with `<mark>` around the given ranges, flattened start and end offsets.
+const marked = (text, ranges) => {
+  const fragment = document.createDocumentFragment();
+  let at = 0;
+  for (let i = 0; i < ranges.length; i += 2) {
+    if (ranges[i] < at) continue;
+    fragment.append(text.slice(at, ranges[i]), Object.assign(document.createElement("mark"), { textContent: text.slice(ranges[i], ranges[i + 1]) }));
+    at = ranges[i + 1];
+  }
+  fragment.append(text.slice(at));
+  return fragment;
+};
+
+// Marks the words of `pattern` wherever they occur in the text under `root`.
+// Only text is wrapped, so the elements that color code stay as they are; the marks are returned.
+const markIn = (root, pattern) => {
+  const marks = [];
+  if (!pattern) return marks;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const ranges = [...node.data.matchAll(pattern)].flatMap((found) => [found.index, found.index + found[0].length]);
+    if (ranges.length === 0) continue;
+    const fragment = marked(node.data, ranges);
+    marks.push(...fragment.querySelectorAll("mark"));
+    node.replaceWith(fragment);
+  }
+  return marks;
+};
+
+// A result opens its page with the query's words in a `highlight` parameter, and the page marks
+// them in the section it opens at, or in all its text without a section, then drops the parameter
+// from the address so a copied link stays clean.
+// Esc takes the marks away again.
+let highlights = [];
+const highlighted = new URL(location.href);
+const highlightWords = highlighted.searchParams.get("highlight");
+if (highlightWords !== null) {
+  const text = document.querySelector(".prose");
+  let blocks = text ? [...text.children] : [];
+  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  // The section runs from the heading at or above the target to the next heading of its level or
+  // a higher one.
+  const isHeading = (block) => /^H[2-6]$/.test(block.tagName);
+  let heading = blocks.find((block) => target && block.contains(target));
+  while (heading && !isHeading(heading)) heading = heading.previousElementSibling;
+  if (heading) {
+    const start = blocks.indexOf(heading);
+    const end = blocks.findIndex((block, index) => index > start && isHeading(block) && block.tagName <= heading.tagName);
+    blocks = blocks.slice(start, end < 0 ? undefined : end);
+  }
+  const pattern = wordPattern(highlightWords.split(" "));
+  highlights = blocks.flatMap((block) => markIn(block, pattern));
+  highlighted.searchParams.delete("highlight");
+  history.replaceState(history.state, "", highlighted);
+}
+
+// Search: the dialog matches the query against search.json, the index Hugo writes, and previews the
+// selected result; `openSearch` opens it, optionally with a query to run.
 let openSearch = null;
 const dialog = document.getElementById("recto-search");
 if (dialog) {
   const input = dialog.querySelector("input");
   const results = dialog.querySelector(".search__results");
-  let pagefind = null;
+  const preview = dialog.querySelector(".search__preview");
+  const status = dialog.querySelector(".search__message");
+  const count = dialog.querySelector(".search__count");
+  const RECENT_KEY = "recto-recent-searches";
+  const LIMIT = 20;
+  // A search for typos allows an edit per three letters, up to two, so a swapped pair such as
+  // `hlep` still finds `help`, while short words must be spelled right.
+  const FUZZY = (term) => (term.length < 3 ? false : Math.min(2, Math.ceil(term.length / 3)));
+  const GLYPHS = { page: "¶", heading: "#", name: "{}" };
+  let hits = [];
   let selected = -1;
 
-  const loadPagefind = async () => {
-    if (pagefind) return pagefind;
-    pagefind = await import(dialog.dataset.pagefindUrl);
-    await pagefind.options({ baseUrl: dialog.dataset.baseUrl, excerptLength: 18 });
-    pagefind.init();
-    return pagefind;
+  // Controls, line numbers and text for assistive technology are left out of what the search
+  // matches and shows.
+  const CONTROLS = "button, .anchor, .code__lines, .visually-hidden, [role='tablist']";
+  // Splits a page's text into its lead, the text before its first heading, and its sections, each
+  // from a heading with an id at the top level of the text to the next one; nested content, such as
+  // tabs, stays with the section that holds it.
+  const split = (root) => {
+    root.querySelectorAll(CONTROLS).forEach((element) => element.remove());
+    let part = { id: "", level: 1, heading: null, blocks: [] };
+    const parts = [part];
+    for (const block of [...root.children]) {
+      const level = /^H[2-6]$/.test(block.tagName) && block.id ? Number(block.tagName[1]) : 0;
+      if (level === 0) {
+        if (block.tagName !== "H1") part.blocks.push(block);
+        continue;
+      }
+      part = { id: block.id, level, heading: block, blocks: [block] };
+      parts.push(part);
+    }
+    return parts;
   };
 
-  const message = (text) => {
-    results.replaceChildren(Object.assign(document.createElement("p"), { className: "search__message", textContent: text }));
-    selected = -1;
+  // A record is a place the search finds: a page, which its lead stands for; a section of it; or a
+  // name, which is either a section whose heading is all code, such as a configuration key, or a
+  // name documented with `def`, found by the name alone.
+  const records = (pages) => {
+    const all = [];
+    for (const page of pages) {
+      const template = document.createElement("template");
+      template.innerHTML = page.html;
+      const trail = page.trail ? `${page.trail} › ${page.title}` : page.title;
+      let parent = null;
+      for (const { id, level, heading, blocks } of split(template.content)) {
+        let record;
+        if (heading) {
+          if (level === 2) parent = null;
+          const title = heading.textContent.trim();
+          const code = heading.children.length === 1 && heading.firstElementChild.tagName === "CODE" && heading.firstElementChild.textContent.trim() === title;
+          record = { kind: code ? "name" : "heading", title, trail: parent ? `${trail} › ${parent}` : trail, url: `${page.url}#${id}` };
+          if (level === 2) parent = title;
+        } else {
+          record = { kind: "page", title: page.title, trail: page.trail, url: page.url };
+        }
+        record.text = blocks.map((block) => block.textContent).join(" ").replace(/\s+/g, " ").trim();
+        all.push(record);
+        const where = heading ? `${record.trail} › ${record.title}` : trail;
+        for (const block of blocks) {
+          for (const name of block.querySelectorAll(".def[id] > code")) {
+            all.push({ kind: "name", title: name.textContent, trail: where, url: `${page.url}#${name.parentElement.id}`, text: "" });
+          }
+        }
+      }
+    }
+    return all;
+  };
+
+  // The index loads once a page, on the first open or when the reader points at a search button,
+  // and asks the server whether it changed; a failed load is tried again on the next open.
+  let engine = null;
+  const load = () => {
+    engine ??= Promise.all([
+      import(dialog.dataset.minisearch),
+      import(dialog.dataset.fzf),
+      fetch(dialog.dataset.index, { cache: "no-cache" }).then((response) => {
+        if (!dialog.dataset.index || !response.ok) throw new Error("no search index");
+        return response.json();
+      }),
+    ]).then(([{ default: MiniSearch }, { Fzf }, pages]) => {
+      const all = records(pages);
+      const words = new MiniSearch({
+        // Breadcrumbs only place a result, so a word in a section's name does not rank every page below it.
+        fields: ["title", "text"],
+        searchOptions: { prefix: true, boost: { title: 3 } },
+      });
+      words.addAll(all.map(({ title, text }, id) => ({ id, title, text })));
+      const names = new Fzf(all, { selector: (record) => record.title, casing: "smart-case" });
+      return { all, words, names };
+    });
+    engine.catch(() => {
+      engine = null;
+    });
+    return engine;
+  };
+
+  const recent = () => {
+    try {
+      return JSON.parse(localStorage.getItem(RECENT_KEY)) ?? [];
+    } catch {
+      return [];
+    }
+  };
+
+  const remember = (query) => {
+    const queries = [query, ...recent().filter((other) => other !== query)].slice(0, 5);
+    try {
+      localStorage.setItem(RECENT_KEY, JSON.stringify(queries));
+    } catch {}
+  };
+
+  // How many slips turn one word into the other, where a slip is a letter added, dropped, changed,
+  // or swapped with its neighbour: `hlep` is one slip from `help`.
+  // MiniSearch counts a swap as two changes, so it finds candidates and this decides.
+  const slips = (a, b) => {
+    const rows = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j += 1) rows[0][j] = j;
+    for (let i = 1; i <= a.length; i += 1) {
+      for (let j = 1; j <= b.length; j += 1) {
+        const change = a[i - 1] === b[j - 1] ? 0 : 1;
+        rows[i][j] = Math.min(rows[i - 1][j] + 1, rows[i][j - 1] + 1, rows[i - 1][j - 1] + change);
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+          rows[i][j] = Math.min(rows[i][j], rows[i - 2][j - 2] + 1);
+        }
+      }
+    }
+    return rows[a.length][b.length];
+  };
+
+  // A name without its argument: `--config <path>` is `--config`.
+  const withoutArgument = (title) => title.replace(/\s+<[^>]*>$/, "");
+
+  // The name a title is looked up by: `--config <path>` is `config`.
+  const bare = (title) => withoutArgument(title).toLowerCase().replace(/^-+/, "").trim();
+
+  // The words of a title, split at separators, case humps and digits: `ShowPetById` is "Show",
+  // "Pet", "By", "Id", and `unknown-fields` is "unknown", "fields".
+  const titleWords = (text) =>
+    [...text.matchAll(/\p{Lu}+(?=\p{Lu}\p{Ll})|\p{Lu}?\p{Ll}+|\p{Lu}+|\p{N}+|\p{L}+/gu)].map((found) => ({
+      at: found.index,
+      text: found[0].toLowerCase(),
+    }));
+
+  // Whether fzf's match of a title is a real abbreviation: it enters every word it touches at the
+  // word's first letter, as `unkfld` does "unknown-fields", and skips no more letters inside those
+  // words than it matches.
+  // Letters picked from the middle of words, as `test` from "What exists today", or spread thin
+  // across them, as `test` from "TypeScript", make a weak match that is left out.
+  const abbreviates = (title, positions) => {
+    let skipped = 0;
+    for (const { at, text } of titleWords(title)) {
+      const inside = [...positions].filter((position) => position >= at && position < at + text.length);
+      if (inside.length === 0) continue;
+      if (Math.min(...inside) !== at) return false;
+      skipped += Math.max(...inside) - at + 1 - inside.length;
+    }
+    return skipped <= positions.size;
+  };
+
+  // Positions of matched letters as start and end offsets of each run.
+  const runs = (positions) =>
+    [...positions]
+      .sort((a, b) => a - b)
+      .reduce((ranges, position) => {
+        if (ranges[ranges.length - 1] === position) ranges[ranges.length - 1] += 1;
+        else ranges.push(position, position + 1);
+        return ranges;
+      }, []);
+
+  // The ranges of `text` that hold any of the words.
+  const occurrences = (text, words) => {
+    const pattern = wordPattern(words);
+    return pattern ? [...text.matchAll(pattern)].flatMap((found) => [found.index, found.index + found[0].length]) : [];
+  };
+
+  // The results, best first: a name or heading the query spells exactly; then records holding
+  // every word of the query, or the start of each; then names and headings fzf matches, in fzf's
+  // order, unless the match is weak.
+  // Only when nothing matched comes the last try: records holding the words with a typo, whose
+  // corrected words are marked.
+  // `#` before a query searches headings alone.
+  // Each destination is listed once, at its best place.
+  const match = ({ all, words, names }, query) => {
+    let needle = query.trim();
+    const headingsOnly = needle.startsWith("#");
+    if (headingsOnly) needle = needle.slice(1).trim();
+    const allowed = (record) => !headingsOnly || record.kind === "heading";
+    if (!needle) return all.filter(allowed).map((record) => ({ type: "result", record, ranges: [], terms: [] }));
+    const queryWords = needle.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+    const exact = bare(needle);
+    const spelled = all
+      .filter((record) => allowed(record) && bare(record.title) === exact)
+      .map((record) => ({ type: "result", record, ranges: [0, withoutArgument(record.title).length], terms: queryWords }));
+    const settings = { combineWith: "AND", fields: headingsOnly ? ["title"] : undefined, filter: (result) => allowed(all[result.id]) };
+    // Words as typed match whole or by their start; a word with a typo must be a whole word one
+    // slip away, or two for a word of eight letters or more.
+    const search = (fuzzy) =>
+      words
+        .search(needle, { ...settings, fuzzy, prefix: !fuzzy })
+        .filter(
+          (result) =>
+            !fuzzy || result.terms.every((term) => queryWords.some((word) => slips(word, term) <= (word.length < 8 ? 1 : 2))),
+        )
+        .map((result) => {
+          const record = all[result.id];
+          return { type: "result", record, ranges: occurrences(record.title, result.terms), terms: result.terms };
+        });
+    const worded = search(false);
+    const abbreviated = names
+      .find(needle.replace(/\s+/g, ""))
+      .filter(({ item, positions }) => allowed(item) && abbreviates(item.title, positions))
+      .map(({ item, positions }) => ({ type: "result", record: item, ranges: runs(positions), terms: queryWords }));
+    const misspelled = spelled.length + worded.length + abbreviated.length === 0 ? search(FUZZY) : [];
+
+    const seen = new Set();
+    return [...spelled, ...worded, ...abbreviated, ...misspelled].filter((hit) => !seen.has(hit.record.url) && seen.add(hit.record.url));
+  };
+
+  // The text around the first of the words, which says why a result found by its text is there:
+  // from the start of the sentence when that is near, otherwise from a couple of words before, so
+  // the words show at the start of the row, which cuts what does not fit.
+  const snippet = (text, words) => {
+    const found = wordPattern(words)?.exec(text);
+    if (!found) return null;
+    const stop = text.lastIndexOf(". ", found.index);
+    const sentence = stop < 0 ? 0 : stop + 2;
+    const start = found.index - sentence <= 20 ? sentence : text.lastIndexOf(" ", found.index - 12) + 1;
+    return (start > 0 && text[start - 2] !== "." ? "…" : "") + text.slice(start, start + 160);
+  };
+
+  // A result is a link, so a middle click or ⌘-click opens it as any link does; a recent search
+  // has no address and runs again instead.
+  const row = (index, glyph, title, crumb, suffix) => {
+    const option = document.createElement("a");
+    option.id = `recto-search-${index}`;
+    option.className = "search__hit";
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", "false");
+    option.tabIndex = -1;
+    const name = Object.assign(document.createElement("span"), { className: "search__title" });
+    name.append(title);
+    const first = Object.assign(document.createElement("span"), { className: "search__line" });
+    first.append(name);
+    if (suffix) first.append(Object.assign(document.createElement("span"), { className: "search__suffix", textContent: suffix }));
+    const text = Object.assign(document.createElement("span"), { className: "search__text" });
+    text.append(first);
+    if (crumb) {
+      const line = Object.assign(document.createElement("span"), { className: "search__crumb" });
+      line.append(crumb);
+      text.append(line);
+    }
+    const mark = Object.assign(document.createElement("span"), { className: "search__glyph", textContent: glyph });
+    mark.setAttribute("aria-hidden", "true");
+    option.append(mark, text);
+    return option;
+  };
+
+  // Lists the options, under a label for each run of them that has one, such as "Recent", and
+  // selects the first unless told not to.
+  const list = (options, { labels = [], selectFirst = true } = {}) => {
+    status.replaceChildren();
+    const children = [];
+    let group = null;
+    options.forEach((option, index) => {
+      const label = labels[index];
+      if (!label) {
+        children.push(option);
+        return;
+      }
+      if (label !== labels[index - 1]) {
+        group = document.createElement("div");
+        group.setAttribute("role", "group");
+        const heading = Object.assign(document.createElement("div"), { className: "search__group", id: `recto-search-group-${index}`, textContent: label });
+        group.setAttribute("aria-labelledby", heading.id);
+        group.append(heading);
+        children.push(group);
+      }
+      group.append(option);
+    });
+    results.replaceChildren(...children);
+    input.setAttribute("aria-expanded", String(options.length > 0));
+    select(options.length > 0 && selectFirst ? 0 : null);
+  };
+
+  const options = () => [...results.querySelectorAll("[role='option']")];
+
+  // The recent searches, none selected until the reader moves to one.
+  const listRecent = () => {
+    hits = recent().map((query) => ({ type: "recent", query }));
+    const rows = hits.map((hit, index) => {
+      const option = row(index, "", hit.query);
+      option.firstChild.classList.add("search__glyph--recent");
+      return option;
+    });
+    list(rows, { labels: hits.map(() => "Recent searches"), selectFirst: false });
+  };
+
+  // How many results there are, ahead of the selected one's place, which `select` fills in.
+  const showCount = (total) => {
+    count.replaceChildren(
+      Object.assign(document.createElement("span"), { className: "search__place" }),
+      String(total),
+      Object.assign(document.createElement("span"), { className: "search__unit", textContent: total === 1 ? " result" : " results" }),
+    );
+  };
+
+  // A message, such as finding nothing, stands above the list, and the status region it is shown in
+  // announces it; when nothing was found, recent searches follow, though none is selected until the
+  // reader moves to one.
+  const message = (text, hint) => {
+    if (hint) {
+      showCount(0);
+      listRecent();
+    } else {
+      hits = [];
+      list([]);
+    }
+    status.replaceChildren(text);
+    if (hint) status.append(Object.assign(document.createElement("span"), { className: "search__hint", textContent: hint }));
+  };
+
+  const render = async () => {
+    const query = input.value;
+    count.replaceChildren();
+    if (query.trim() === "") {
+      listRecent();
+      // The index loads while the reader types the first letters.
+      load().catch(() => {});
+      return;
+    }
+    // Until this query's results are in, Enter has nothing to open, rather than a result or a
+    // recent search of an earlier query.
+    hits = [];
+    list([]);
+    let loaded;
+    try {
+      loaded = await load();
+    } catch {
+      if (input.value === query) message("Search could not load its index.");
+      return;
+    }
+    // A later keystroke has already searched.
+    if (input.value !== query) return;
+    const found = match(loaded, query);
+    if (found.length === 0) {
+      message(`Nothing found for “${query.trim()}”.`, "Try fewer or different words.");
+      return;
+    }
+    hits = found.slice(0, LIMIT);
+    showCount(found.length);
+    list(hits.map(resultRow));
+  };
+
+  // A result's address, with the words it was found by for its page to mark.
+  const destination = (hit) => {
+    const url = new URL(hit.record.url, location.href);
+    if (hit.terms.length > 0) url.searchParams.set("highlight", hit.terms.join(" "));
+    return url.href;
+  };
+
+  // The row of a result.
+  // Its first line names it, and when its second line quotes its text, where it is follows the
+  // name; the second line otherwise says where it is in full.
+  // A name, such as a flag or a heading that is all code, is set as code.
+  const resultRow = (hit, index) => {
+    const { kind, title, trail, text } = hit.record;
+    const quote = hit.ranges.length === 0 ? snippet(text, hit.terms) : null;
+    const option = quote
+      ? row(index, GLYPHS[kind], marked(title, hit.ranges), marked(quote, occurrences(quote, hit.terms)), trail?.split(" › ").at(-1))
+      : row(index, GLYPHS[kind], marked(title, hit.ranges), trail || "Page");
+    if (kind === "name") option.querySelector(".search__title").classList.add("search__title--name");
+    option.href = destination(hit);
+    return option;
   };
 
   const select = (index) => {
-    const items = results.querySelectorAll("a");
-    if (items.length === 0) return;
-    selected = (index + items.length) % items.length;
-    items.forEach((item, i) => item.setAttribute("aria-selected", String(i === selected)));
-    items[selected].scrollIntoView({ block: "nearest" });
+    const rows = options();
+    selected = rows.length === 0 || index === null ? -1 : (index + rows.length) % rows.length;
+    rows.forEach((option, i) => option.setAttribute("aria-selected", String(i === selected)));
+    // The count, as Telescope shows it: the selected result's place among the results, or, where
+    // nothing is selected, such as on a touch screen, how many there are.
+    const place = count.querySelector(".search__place");
+    if (place) {
+      place.textContent = hits[selected]?.type === "result" ? `${selected + 1} / ` : "";
+      count.toggleAttribute("data-place", place.textContent !== "");
+    }
+    if (selected < 0) {
+      input.removeAttribute("aria-activedescendant");
+      preview.replaceChildren();
+      return;
+    }
+    input.setAttribute("aria-activedescendant", rows[selected].id);
+    rows[selected].scrollIntoView({ block: "nearest" });
+    showPreview(hits[selected]);
   };
 
-  const result = (url, title, excerpt, nested) => {
-    const link = document.createElement("a");
-    link.href = url;
-    link.className = nested ? "search__hit search__hit--section" : "search__hit";
-    const heading = Object.assign(document.createElement("span"), { className: "search__title", textContent: title });
-    // Pagefind escapes the page text and only adds <mark> around the matches.
-    const body = Object.assign(document.createElement("span"), { className: "search__excerpt", innerHTML: excerpt });
-    link.append(heading, body);
-    return link;
+  // Opens the selected result, in a new tab when asked, or runs a recent search again.
+  const open = (newTab) => {
+    const hit = hits[selected];
+    if (!hit) return;
+    if (hit.type === "recent") {
+      input.value = hit.query;
+      render();
+      return;
+    }
+    remember(input.value.trim());
+    if (newTab) {
+      window.open(destination(hit), "_blank", "noopener");
+    } else {
+      dialog.close();
+      location.href = destination(hit);
+    }
   };
 
-  const search = async (query) => {
-    if (query.trim() === "") {
-      results.replaceChildren();
-      selected = -1;
+  // The preview shows the result's page as it is built, with its highlighted code, so it fetches
+  // the page, once a session, and keeps its text without the controls the preview cannot use.
+  const pages = new Map();
+  const pageOf = (url) => {
+    const path = url.split("#")[0];
+    if (!pages.has(path)) {
+      const page = fetch(path)
+        .then((response) => (response.ok ? response.text() : Promise.reject(new Error(response.statusText))))
+        .then((html) => {
+          const prose = new DOMParser().parseFromString(html, "text/html").querySelector(".prose");
+          if (!prose) throw new Error("the page has no text");
+          prose.querySelectorAll(CONTROLS).forEach((element) => element.remove());
+          return prose;
+        });
+      page.catch(() => pages.delete(path));
+      pages.set(path, page);
+    }
+    return pages.get(path);
+  };
+
+  // Where the result is, over the preview: its trail, then its title, set as code for a name, as in
+  // its row.
+  const where = (record) => {
+    const header = Object.assign(document.createElement("p"), { className: "search__where" });
+    if (record.trail) header.append(`${record.trail} › `);
+    const title = Object.assign(document.createElement("span"), { textContent: record.title });
+    title.classList.toggle("search__where-name", record.kind === "name");
+    header.append(title);
+    return header;
+  };
+
+  // The preview shows the result's page once it is in, if the result is still the one selected;
+  // until then the previous preview stays.
+  const showPreview = (hit) => {
+    if (hit.type !== "result") {
+      preview.replaceChildren();
       return;
     }
-    let api;
-    try {
-      api = await loadPagefind();
-    } catch {
-      message("Search needs the index that Pagefind builds. Run `pagefind --site public` after `hugo` and open the built site.");
-      return;
-    }
-    const response = await api.debouncedSearch(query, {}, 120);
-    // A later keystroke superseded this search.
-    if (response === null) return;
-    const pages = await Promise.all(response.results.slice(0, 8).map((hit) => hit.data()));
-    if (input.value !== query) return;
-    if (pages.length === 0) {
-      message(`Nothing found for “${query}”.`);
-      return;
-    }
-    const list = document.createDocumentFragment();
-    for (const page of pages) {
-      const group = Object.assign(document.createElement("div"), { className: "search__group" });
-      group.append(result(page.url, page.meta.title || page.url, page.excerpt, false));
-      for (const section of (page.sub_results || []).filter((s) => s.url !== page.url).slice(0, 3)) {
-        group.append(result(section.url, section.title, section.excerpt, true));
-      }
-      list.append(group);
-    }
-    results.replaceChildren(list);
-    select(0);
+    pageOf(hit.record.url).then(
+      (page) => {
+        if (hits[selected] === hit) paint(hit, page);
+      },
+      () => {
+        if (hits[selected] === hit) preview.replaceChildren(where(hit.record), Object.assign(document.createElement("p"), { className: "search__unavailable", textContent: "Couldn’t load this page. ↵ opens it." }));
+      },
+    );
+  };
+
+  // The page is shown whole, with the query's words marked, under a header that keeps where the
+  // result is in sight, and scrolled to the result: a documented name's own row, the first mark
+  // after the result's address when its text found it, or else its address.
+  const paint = (hit, page) => {
+    const prose = page.cloneNode(true);
+    const id = decodeURIComponent(hit.record.url.split("#")[1] ?? "");
+    const anchor = id ? prose.querySelector(`[id="${CSS.escape(id)}"]`) : null;
+    const target = hit.record.kind === "name" ? anchor?.closest("tr, li, p") : null;
+    target?.classList.add("is-target");
+    // Every tab and line shows, and the page's ids would repeat the page's own.
+    prose.querySelectorAll("[hidden]").forEach((element) => element.removeAttribute("hidden"));
+    prose.querySelectorAll(".code--collapsed").forEach((element) => element.classList.remove("code--collapsed"));
+    prose.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
+    // Links point where they do on their own page, `#decoding` included, not on the page open now.
+    const source = new URL(hit.record.url.split("#")[0], location.href);
+    // A malformed link stays as written rather than blanking the whole preview.
+    prose.querySelectorAll("a[href]").forEach((link) => {
+      const href = link.getAttribute("href");
+      if (URL.canParse(href, source)) link.href = new URL(href, source).href;
+    });
+    markIn(prose, wordPattern(hit.terms));
+    preview.replaceChildren(where(hit.record), prose);
+    const mark = [...prose.querySelectorAll("mark")].find((element) => !anchor || anchor.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const place = target ?? (hit.ranges.length === 0 ? mark : null) ?? anchor;
+    if (place) place.scrollIntoView({ block: "start" });
+    else preview.scrollTop = 0;
   };
 
   openSearch = (query) => {
@@ -374,35 +864,61 @@ if (dialog) {
       if (menuToggle) menuToggle.checked = false;
       dialog.showModal();
     }
-    if (query === undefined) {
-      input.select();
-      loadPagefind().catch(() => {});
-    } else {
-      // Setting the value raises no input event, so the query runs here.
-      input.value = query;
-      search(query);
-    }
+    if (query !== undefined) input.value = query;
+    input.select();
+    render();
   };
 
-  input.addEventListener("input", () => search(input.value));
+  input.addEventListener("input", render);
   input.addEventListener("keydown", (event) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    // Keys that compose text, such as Enter choosing a candidate, belong to the input method.
+    if (event.isComposing || event.keyCode === 229) return;
+    const control = event.ctrlKey && !event.metaKey && !event.altKey;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp" || (control && (event.key === "n" || event.key === "p"))) {
       event.preventDefault();
-      select(selected + (event.key === "ArrowDown" ? 1 : -1));
+      const down = event.key === "ArrowDown" || event.key === "n";
+      // With nothing selected, down starts at the first row and up at the last.
+      select(selected < 0 ? (down ? 0 : -1) : selected + (down ? 1 : -1));
     } else if (event.key === "Enter") {
-      const hit = results.querySelectorAll("a")[selected];
-      if (hit) {
-        event.preventDefault();
-        hit.click();
-      }
+      event.preventDefault();
+      open(event.ctrlKey || event.metaKey);
+    } else if (control && (event.key === "u" || event.key === "d")) {
+      event.preventDefault();
+      preview.scrollBy({ top: ((event.key === "d" ? 1 : -1) * preview.clientHeight) / 2 });
     }
   });
+  // The first Esc clears the query, and the next one closes the dialog.
+  dialog.addEventListener("cancel", (event) => {
+    if (input.value === "") return;
+    event.preventDefault();
+    input.value = "";
+    input.focus();
+    render();
+  });
+  dialog.querySelector("[data-search-close]")?.addEventListener("click", () => dialog.close());
+  // Apple keyboards open a link in a new tab with ⌘ rather than Ctrl.
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+    for (const key of dialog.querySelectorAll("[data-modifier]")) key.textContent = "⌘";
+  }
+  preview.addEventListener("click", (event) => {
+    if (event.target.closest("a[href]") && !(event.ctrlKey || event.metaKey || event.shiftKey)) dialog.close();
+  });
+  // The keyboard alone moves the selection; the mouse and the wheel scroll the list, and a click
+  // opens a result.
   results.addEventListener("click", (event) => {
-    if (event.target.closest("a")) dialog.close();
+    const option = event.target.closest("[role='option']");
+    if (!option) return;
+    // A click that opens a new tab leaves the dialog as it is.
+    if (option.href && (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0)) return;
+    event.preventDefault();
+    select(options().indexOf(option));
+    open(false);
   });
 
   for (const trigger of document.querySelectorAll("[data-search-open]")) {
     trigger.addEventListener("click", () => openSearch());
+    trigger.addEventListener("pointerenter", () => load().catch(() => {}), { once: true });
+    trigger.addEventListener("focus", () => load().catch(() => {}), { once: true });
   }
 
   // The 404 page offers to search for what the missing address names, such as "generate code" for
@@ -446,11 +962,18 @@ for (const trigger of document.querySelectorAll("[data-shortcuts-open]")) {
 
 // Keyboard shortcuts: `/` and Ctrl-K or ⌘K search, `?` lists the shortcuts, and the left and right
 // arrows follow the links to the previous and next page.
-// None applies while a dialog is open, which keeps its own keys, such as Esc.
+// None applies while a dialog is open, which keeps its own keys, such as Esc, or to keys that
+// compose text, which belong to the input method.
 // The single keys apply only while the page itself has the keyboard: not while the reader types or
 // a widget such as a tab list or a scrolling code block uses the keys.
 document.addEventListener("keydown", (event) => {
+  if (event.isComposing || event.keyCode === 229) return;
   if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
+  if (event.key === "Escape") {
+    highlights.forEach((mark) => mark.replaceWith(mark.textContent));
+    highlights = [];
+    return;
+  }
   if (event.key === "k" && (event.metaKey || event.ctrlKey)) {
     event.preventDefault();
     openSearch?.();

@@ -11,3 +11,11 @@ mediaType = "text/plain"
 baseName = "llms"
 isPlainText = true
 notAlternative = true
+
+# The search index recto.js reads, written by home.searchindex.json.
+# A site turns it on by adding "searchindex" to outputs.home.
+[outputFormats.searchindex]
+mediaType = "application/json"
+baseName = "search"
+isPlainText = true
+notAlternative = true

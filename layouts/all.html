@@ -7,7 +7,7 @@
   </details>
   {{- end }}
   {{- partial "recto/page-tools.html" . }}
-  <div class="prose" data-pagefind-body>
+  <div class="prose">
     {{ .Content }}
     {{- /* A section without its own text lists what it contains. */}}
     {{- if and .IsSection (not .Content) }}
