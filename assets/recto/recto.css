@@ -940,8 +940,9 @@ a.external .icon {
   }
 }
 
-/* The copy button is a bare icon in the code's quietest color, so it stays out of the way yet is
-   there on touch screens too; it takes a background only under the pointer. */
+/* The copy button is a bare icon in the code's quietest color that shows while the pointer is over
+   its block, or while it has keyboard focus; it takes a background only under the pointer.
+   A touch screen has no hover, so there it always shows. */
 .code__copy {
   position: absolute;
   top: 0.45rem;
@@ -951,7 +952,18 @@ a.external .icon {
   color: var(--code-faint);
   transition:
     color 0.1s ease-in-out,
-    background-color 0.1s ease-in-out;
+    background-color 0.1s ease-in-out,
+    opacity 0.15s ease-in-out;
+}
+
+@media (hover: hover) {
+  .code__copy:not(:focus-visible, .is-copied) {
+    opacity: 0;
+  }
+
+  .code:hover .code__copy {
+    opacity: 1;
+  }
 }
 
 .code__copy:hover {
