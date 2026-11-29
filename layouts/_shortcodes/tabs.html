@@ -1,0 +1,20 @@
+{{- /* Interchangeable examples, such as one command per package manager, of which the reader sees one at a time:
+       {{< tabs group="install" >}}{{< tab name="cargo" label="Cargo" >}}…{{< /tab >}}…{{< /tabs >}}.
+       Picking a tab picks the tab of the same `name` in every group with the same `group` key, on this page and later
+       ones; the `name` is the stored choice, so a `label` can change without losing it.
+       Without JavaScript, and in print, every tab shows under its label.
+       A heading inside a tab would be hidden with it, so tabs hold examples rather than sections. */ -}}
+{{- $group := .Get "group" | default "" }}
+{{- if not $group }}
+  {{- errorf "recto: tabs needs a group key, as in {{< tabs group=\"install\" >}}: %s" .Position }}
+{{- end }}
+{{- /* The tabs render first and record themselves, so the list can be written above them. */}}
+{{- $panels := .Inner }}
+<div class="tabs" data-group="{{ $group }}">
+  <div class="tabs__list" role="tablist" data-pagefind-ignore>
+    {{- range $i, $tab := .Store.Get "tabs" }}
+    <button type="button" role="tab" id="{{ $tab.id }}-tab" aria-controls="{{ $tab.id }}" aria-selected="{{ eq $i 0 }}" tabindex="{{ cond (eq $i 0) 0 -1 }}" data-choice="{{ $tab.name }}">{{ $tab.label }}</button>
+    {{- end }}
+  </div>
+  {{- $panels }}
+</div>

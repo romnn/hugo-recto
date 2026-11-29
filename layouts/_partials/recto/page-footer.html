@@ -13,10 +13,22 @@
 {{- with and site.Params.recto.editURL .File }}
   {{- $edit = printf "%s%s" site.Params.recto.editURL .Path }}
 {{- end }}
-{{- if or $prev $next $edit }}
+{{- /* The date the page's file last changed, which Hugo knows from Git when the site sets `enableGitInfo`. */}}
+{{- $updated := false }}
+{{- if and .GitInfo (not .Lastmod.IsZero) }}
+  {{- $updated = .Lastmod }}
+{{- end }}
+{{- if or $prev $next $edit $updated }}
 <footer class="page-footer">
-  {{- with $edit }}
-  <a class="page-footer__edit" href="{{ . }}">{{ partial "recto/icon.html" "edit" }}Edit this page</a>
+  {{- if or $edit $updated }}
+  <div class="page-footer__meta">
+    {{- with $edit }}
+    <a class="page-footer__edit" href="{{ . }}">{{ partial "recto/icon.html" "edit" }}Edit this page</a>
+    {{- end }}
+    {{- with $updated }}
+    <p class="page-footer__updated">Last updated <time datetime="{{ .Format "2006-01-02" }}">{{ time.Format ":date_long" . }}</time></p>
+    {{- end }}
+  </div>
   {{- end }}
   {{- if or $prev $next }}
   <nav class="pager" aria-label="Previous and next page">

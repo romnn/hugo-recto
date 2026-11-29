@@ -1,0 +1,8 @@
+{{- /* "Copy page": the page's Markdown, for pasting into a chat with a language model; the link stands in where copying fails.
+       It floats at the end of the page's title, and shows only where the site writes Markdown copies. */ -}}
+{{- with .OutputFormats.Get "markdown" }}
+<div class="page-tools" data-pagefind-ignore>
+  <button type="button" class="page-tools__copy" data-copy-page="{{ .RelPermalink }}">{{ partial "recto/icon.html" "copy" }}{{ partial "recto/icon.html" "check" }}Copy page</button>
+  <a class="page-tools__copy" href="{{ .RelPermalink }}" hidden>Open as Markdown</a>
+</div>
+{{- end }}

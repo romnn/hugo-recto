@@ -1,0 +1,14 @@
+{{- /* An index of the documentation for language models, as https://llmstxt.org/ lays it out: the site's name, a
+       summary, and the Markdown copy of every page in menu order. */ -}}
+# {{ site.Title }}
+{{ with site.Params.description }}
+> {{ . }}
+{{ end }}
+## Docs
+{{ with site.GetPage (printf "/%s" (site.Params.recto.section | default "docs")) }}
+  {{- range (slice .) | append (partial "recto/nav-order.html" .) }}
+    {{- $url := .Permalink }}
+    {{- with .OutputFormats.Get "markdown" }}{{ $url = .Permalink }}{{ end }}
+- [{{ .LinkTitle }}]({{ $url }}){{ with .Description }}: {{ . }}{{ end }}
+  {{- end }}
+{{ end -}}

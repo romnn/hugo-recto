@@ -1,18 +1,120 @@
 {{- /* Code is written out as plain text in the `<pre><code class="language-…">` shape that illumine
        highlights after the build, and on the way through `illumine serve` in a live preview.
-       Line numbers default to `params.recto.lineNumbers` and a block overrides them with `{linenos=true}` or
-       `{linenos=false}`. */ -}}
+       illumine replaces everything inside `<code>`, so whatever marks a line is drawn around it.
+
+       A block takes these options after its language, as in ```rust {title="build.rs" hl_lines=[2,"4-5"]}:
+       - `title`: a file name or caption for a header above the code; shell languages get a terminal header without one.
+       - `linenos` (or `lineNos`): `true` or `false`, overriding `params.recto.lineNumbers`.
+       - `hl_lines`, `ins` and `del`: the lines to highlight, mark as inserted, and mark as removed, as a list of
+         line numbers and ranges; Hugo turns the list into zero-based inclusive pairs.
+       - `collapse`: show only that many lines until the reader asks for all of them. */ -}}
 {{- $lang := .Type | default "text" }}
+{{- $lines := split .Inner "\n" }}
+
 {{- $lineNumbers := site.Params.recto.lineNumbers | default false }}
-{{- if isset .Options "linenos" }}
-  {{- $lineNumbers = and .Options.linenos (ne (string .Options.linenos) "false") }}
-{{- end }}
-<div class="code{{ if $lineNumbers }} code--numbered{{ end }}" data-lang="{{ $lang }}">
-  {{- if $lineNumbers }}
-  <pre class="code__lines" aria-hidden="true" data-pagefind-ignore>
-    {{- range seq (len (split .Inner "\n")) }}{{ . }}{{ "\n" }}{{ end -}}
-  </pre>
+{{- range $key := slice "linenos" "lineNos" }}
+  {{- if isset $.Options $key }}
+    {{- $value := index $.Options $key }}
+    {{- $lineNumbers = and $value (ne (string $value) "false") }}
   {{- end }}
-  <pre class="code__body"><code class="language-{{ $lang }}">{{ .Inner }}</code></pre>
-  <button type="button" class="icon-button code__copy" aria-label="Copy code" data-pagefind-ignore>{{ partial "recto/icon.html" "copy" }}{{ partial "recto/icon.html" "check" }}</button>
+{{- end }}
+
+{{- /* The mark of each line; an inserted or removed line is shown as that over a highlighted one. */}}
+{{- $ranges := dict "mark" .Options.hl_lines "ins" .Attributes.ins "del" .Attributes.del }}
+{{- range $kind, $pairs := $ranges }}
+  {{- if and $pairs (not (reflect.IsSlice $pairs)) }}
+    {{- errorf "recto: %s takes a list of lines, such as [2, \"4-5\"]: %s" (cond (eq $kind "mark") "hl_lines" $kind) $.Position }}
+  {{- end }}
+{{- end }}
+{{- $marks := slice }}
+{{- range $i, $_ := $lines }}
+  {{- $mark := "" }}
+  {{- range $kind := slice "mark" "ins" "del" }}
+    {{- range index $ranges $kind }}
+      {{- if and (ge $i (index . 0)) (le $i (index . 1)) }}{{ $mark = $kind }}{{ end }}
+    {{- end }}
+  {{- end }}
+  {{- $marks = $marks | append $mark }}
+{{- end }}
+{{- $diff := or (in $marks "ins") (in $marks "del") }}
+
+{{- /* Each marked line is a band of a vertical gradient as tall as one line, which the stylesheet starts at the top of
+       the code's text; the gutter beside it takes the same bands, so a band spans the whole row.
+       The value is assembled from line numbers and fixed names only, so it is safe to mark as CSS. */}}
+{{- $bands := slice }}
+{{- range $i, $mark := $marks }}
+  {{- with $mark }}
+    {{- $bands = $bands | append (printf "transparent %dlh, var(--code-%s) %dlh %dlh, transparent %dlh" $i . $i (add $i 1) (add $i 1)) }}
+  {{- end }}
+{{- end }}
+{{- $style := "" }}
+{{- with $bands }}
+  {{- $style = printf "background-image: linear-gradient(%s)" (delimit . ", ") }}
+{{- end }}
+
+{{- $collapse := int (.Attributes.collapse | default 0) }}
+{{- $collapsed := and (gt $collapse 0) (gt (len $lines) $collapse) }}
+{{- $title := .Attributes.title }}
+{{- $terminal := in (slice "sh" "bash" "shell" "console") $lang }}
+{{- $copy := printf `<button type="button" class="icon-button code__copy" aria-label="Copy code" data-pagefind-ignore>%s%s</button>` (partial "recto/icon.html" "copy") (partial "recto/icon.html" "check") | safeHTML }}
+
+<div class="code
+  {{- if or $lineNumbers $diff }} code--gutter{{ end }}
+  {{- if $bands }} code--marked{{ end }}
+  {{- if $terminal }} code--terminal{{ end }}
+  {{- if $collapsed }} code--collapsed{{ end }}" data-lang="{{ $lang }}"
+  {{- if $collapsed }} style="{{ printf "--collapse: %d" $collapse | safeCSS }}"{{ end }}>
+  {{- if or $title $terminal }}
+  <div class="code__header">
+    {{- if $terminal }}{{ partial "recto/icon.html" "terminal" }}{{ end }}
+    <span class="code__title">{{ $title | default "Terminal" }}</span>
+    {{- $copy }}
+  </div>
+  {{- end }}
+  {{- if $diff }}
+  {{- /* The gutter's signs are hidden from assistive technology, which reads the same lines here instead, as runs
+         such as "4–6". */}}
+  <p class="visually-hidden" data-pagefind-ignore>
+    {{- range $kind := slice "ins" "del" }}
+      {{- $spans := slice }}
+      {{- $start := 0 }}
+      {{- range $i, $mark := $marks }}
+        {{- if eq $mark $kind }}
+          {{- $line := add $i 1 }}
+          {{- if not $start }}{{ $start = $line }}{{ end }}
+          {{- $next := "" }}
+          {{- if lt $line (len $marks) }}{{ $next = index $marks $line }}{{ end }}
+          {{- if ne $next $kind }}
+            {{- $spans = $spans | append (cond (eq $start $line) (string $line) (printf "%d–%d" $start $line)) }}
+            {{- $start = 0 }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
+      {{- with $spans }}{{ cond (eq $kind "ins") "Inserted" "Removed" }} lines: {{ delimit . ", " }}. {{ end }}
+    {{- end -}}
+  </p>
+  {{- end }}
+  <div class="code__view">
+    {{- if or $lineNumbers $diff }}
+    <pre class="code__lines" aria-hidden="true" data-pagefind-ignore{{ with $style }} style="{{ . | safeCSS }}"{{ end }}>
+      {{- range $i, $mark := $marks }}
+        {{- if $lineNumbers }}{{ add $i 1 }}{{ end }}
+        {{- if $diff }}
+          {{- if $lineNumbers }} {{ end }}
+          {{- if eq $mark "ins" }}<span class="code__sign code__sign--ins">+</span>
+          {{- else if eq $mark "del" }}<span class="code__sign code__sign--del">−</span>
+          {{- else }} {{ end }}
+        {{- end }}
+        {{- "\n" }}
+      {{- end -}}
+    </pre>
+    {{- end }}
+    <pre class="code__body"{{ with $style }} style="{{ . | safeCSS }}"{{ end }}><code class="language-{{ $lang }}">{{ .Inner }}</code></pre>
+  </div>
+  {{- if $collapsed }}
+  <button type="button" class="code__more" aria-expanded="false" data-pagefind-ignore><span>Show all {{ len $lines }} lines</span>{{ partial "recto/icon.html" "chevron" }}</button>
+  {{- end }}
+  {{- if not (or $title $terminal) }}
+  {{- $copy }}
+  {{- end }}
 </div>

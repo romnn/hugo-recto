@@ -12,6 +12,9 @@
     if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
   } catch (e) {}
 </script>
+{{- with .OutputFormats.Get "markdown" }}
+<link rel="alternate" type="text/markdown" href="{{ .RelPermalink }}" title="Markdown">
+{{- end }}
 <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
 <link rel="preload" href="{{ "recto/fonts/figtree.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
 {{- /* code.css colors highlighted code; `illumine css <light> <dark>` writes it, and a site picks other

@@ -36,7 +36,14 @@ for (const button of document.querySelectorAll("[data-theme-choice]")) {
 }
 applyTheme(storedTheme());
 
-// Copy buttons: a code block copies its code, and any other button copies its `data-copy` text.
+// Shows for a moment that a copy succeeded; see `.is-copied`.
+function showCopied(element) {
+  element.classList.add("is-copied");
+  setTimeout(() => element.classList.remove("is-copied"), 1600);
+}
+
+// Copy buttons: a code block copies its code, all of it even while collapsed, and any other button
+// copies its `data-copy` text.
 for (const button of document.querySelectorAll(".code__copy, [data-copy]")) {
   button.addEventListener("click", async () => {
     const text = button.dataset.copy ?? button.closest(".code")?.querySelector(".code__body")?.textContent ?? "";
@@ -45,8 +52,131 @@ for (const button of document.querySelectorAll(".code__copy, [data-copy]")) {
     } catch {
       return;
     }
-    button.classList.add("is-copied");
-    setTimeout(() => button.classList.remove("is-copied"), 1600);
+    showCopied(button);
+  });
+}
+
+// "Copy page" copies the page's Markdown copy.
+// Safari lets a click write to the clipboard only while the write starts within the click, so the
+// write is handed the text still to be fetched instead of waiting for it.
+// Where copying fails, a link to the Markdown takes the button's place.
+for (const button of document.querySelectorAll("[data-copy-page]")) {
+  button.addEventListener("click", async () => {
+    const text = fetch(button.dataset.copyPage).then(async (response) => {
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      return new Blob([await response.text()], { type: "text/plain" });
+    });
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": text })]);
+    } catch {
+      button.hidden = true;
+      button.nextElementSibling.hidden = false;
+      return;
+    }
+    showCopied(button);
+  });
+}
+
+// A section's `#` link also copies the section's address, while the page still follows it.
+// A click with a modifier, such as one opening a new tab, is left to the browser.
+// The status region tells assistive technology what the note beside the link shows.
+const status = document.getElementById("recto-status");
+for (const anchor of document.querySelectorAll(".prose .anchor")) {
+  anchor.addEventListener("click", (event) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    navigator.clipboard.writeText(anchor.href).then(
+      () => {
+        showCopied(anchor);
+        if (status) {
+          // A message the same as the last one is not announced again, so the region empties first.
+          status.textContent = "";
+          setTimeout(() => {
+            status.textContent = "Link copied";
+          }, 50);
+        }
+      },
+      () => {},
+    );
+  });
+}
+
+// A collapsed code block shows all of its lines, and its first ones again, at the button below it.
+for (const button of document.querySelectorAll(".code__more")) {
+  const block = button.closest(".code");
+  const label = button.querySelector("span");
+  const collapsedText = label.textContent;
+  button.addEventListener("click", () => {
+    const expanded = !block.classList.toggle("code--collapsed");
+    button.setAttribute("aria-expanded", String(expanded));
+    label.textContent = expanded ? "Show fewer lines" : collapsedText;
+    // Collapsing from far below would leave the reader past the block.
+    if (!expanded) button.scrollIntoView({ block: "nearest" });
+  });
+}
+
+// Tabs: picking one picks the same choice in every group of the same key, and is remembered for
+// later pages.
+// The stored choice wins where a group has it; otherwise a group keeps its first tab.
+const TABS_KEY = "recto-tabs";
+
+function storedTabs() {
+  try {
+    return JSON.parse(localStorage.getItem(TABS_KEY)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+function tabsOf(group) {
+  return [...group.querySelectorAll(":scope > [role='tablist'] > [role='tab']")];
+}
+
+function showTab(group, choice) {
+  const tabs = tabsOf(group);
+  if (!tabs.some((tab) => tab.dataset.choice === choice)) return;
+  for (const tab of tabs) {
+    const selected = tab.dataset.choice === choice;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+  }
+}
+
+function pickTab(tab) {
+  const key = tab.closest(".tabs").dataset.group;
+  for (const group of document.querySelectorAll(`.tabs[data-group="${CSS.escape(key)}"]`)) {
+    showTab(group, tab.dataset.choice);
+  }
+  try {
+    localStorage.setItem(TABS_KEY, JSON.stringify({ ...storedTabs(), [key]: tab.dataset.choice }));
+  } catch {}
+}
+
+const chosenTabs = storedTabs();
+for (const group of document.querySelectorAll(".tabs")) {
+  const choice = chosenTabs[group.dataset.group];
+  if (choice) showTab(group, choice);
+  const list = group.querySelector(":scope > [role='tablist']");
+  list.addEventListener("click", (event) => {
+    const tab = event.target.closest("[role='tab']");
+    if (tab) pickTab(tab);
+  });
+  // The arrow keys move between the tabs and pick the one they reach, and Home and End go to the
+  // first and the last, as the WAI-ARIA tabs pattern has it.
+  list.addEventListener("keydown", (event) => {
+    const tabs = tabsOf(group);
+    const at = tabs.indexOf(event.target);
+    const next = {
+      ArrowLeft: at - 1,
+      ArrowRight: at + 1,
+      Home: 0,
+      End: tabs.length - 1,
+    }[event.key];
+    if (at < 0 || next === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const tab = tabs[(next + tabs.length) % tabs.length];
+    tab.focus();
+    pickTab(tab);
   });
 }
 
@@ -163,7 +293,8 @@ document.querySelector(".sidebar")?.addEventListener("click", (event) => {
   if (event.target.closest("a") && menuToggle) menuToggle.checked = false;
 });
 
-// Search dialog backed by the Pagefind index.
+// Search dialog backed by the Pagefind index; `openSearch` opens it, optionally with a query to run.
+let openSearch = null;
 const dialog = document.getElementById("recto-search");
 if (dialog) {
   const input = dialog.querySelector("input");
@@ -238,12 +369,19 @@ if (dialog) {
     select(0);
   };
 
-  const open = () => {
-    if (dialog.open) return;
-    if (menuToggle) menuToggle.checked = false;
-    dialog.showModal();
-    input.select();
-    loadPagefind().catch(() => {});
+  openSearch = (query) => {
+    if (!dialog.open) {
+      if (menuToggle) menuToggle.checked = false;
+      dialog.showModal();
+    }
+    if (query === undefined) {
+      input.select();
+      loadPagefind().catch(() => {});
+    } else {
+      // Setting the value raises no input event, so the query runs here.
+      input.value = query;
+      search(query);
+    }
   };
 
   input.addEventListener("input", () => search(input.value));
@@ -259,22 +397,84 @@ if (dialog) {
       }
     }
   });
-  // A click on the backdrop lands on the dialog element itself.
-  dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
-  });
   results.addEventListener("click", (event) => {
     if (event.target.closest("a")) dialog.close();
   });
 
   for (const trigger of document.querySelectorAll("[data-search-open]")) {
-    trigger.addEventListener("click", open);
+    trigger.addEventListener("click", () => openSearch());
   }
-  document.addEventListener("keydown", (event) => {
-    const typing = event.target.closest("input, textarea, select, [contenteditable='true']");
-    if ((event.key === "k" && (event.metaKey || event.ctrlKey)) || (event.key === "/" && !typing)) {
-      event.preventDefault();
-      open();
+
+  // The 404 page offers to search for what the missing address names, such as "generate code" for
+  // /docs/generate-code/index.html.
+  const missing = document.querySelector("[data-search-missing]");
+  if (missing) {
+    const path = location.pathname.startsWith(dialog.dataset.baseUrl)
+      ? location.pathname.slice(dialog.dataset.baseUrl.length)
+      : location.pathname;
+    const words = path
+      .split("/")
+      .map((segment) => {
+        try {
+          return decodeURIComponent(segment);
+        } catch {
+          return segment;
+        }
+      })
+      .map((segment) => segment.replace(/\.[a-z0-9]+$/i, ""))
+      .filter((segment) => segment.trim() !== "" && segment !== "index");
+    const term = (words.at(-1) ?? "").replace(/[-_\s]+/g, " ").trim();
+    if (term) {
+      missing.textContent = `Search for “${term}”`;
+      missing.hidden = false;
+      missing.addEventListener("click", () => openSearch(term));
     }
+  }
+}
+
+// A click on a dialog's backdrop lands on the dialog element itself, and closes it.
+for (const modal of document.querySelectorAll("dialog")) {
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal) modal.close();
   });
 }
+
+const shortcuts = document.getElementById("recto-shortcuts");
+for (const trigger of document.querySelectorAll("[data-shortcuts-open]")) {
+  trigger.addEventListener("click", () => shortcuts?.showModal());
+}
+
+// Keyboard shortcuts: `/` and Ctrl-K or ⌘K search, `?` lists the shortcuts, and the left and right
+// arrows follow the links to the previous and next page.
+// None applies while a dialog is open, which keeps its own keys, such as Esc.
+// The single keys apply only while the page itself has the keyboard: not while the reader types or
+// a widget such as a tab list or a scrolling code block uses the keys.
+document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
+  if (event.key === "k" && (event.metaKey || event.ctrlKey)) {
+    event.preventDefault();
+    openSearch?.();
+    return;
+  }
+  const target = event.target;
+  const typing = target.isContentEditable || target.closest?.("input, textarea, select");
+  const widget =
+    target !== document.body && (target.closest?.("[role='tablist']") || target.scrollWidth > target.clientWidth);
+  if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key === "/") {
+    event.preventDefault();
+    openSearch?.();
+  } else if (event.key === "?") {
+    event.preventDefault();
+    shortcuts?.showModal();
+  } else if ((event.key === "ArrowLeft" || event.key === "ArrowRight") && !event.shiftKey && !widget) {
+    // The arrows may be extending or moving through a selection.
+    const selection = getSelection();
+    if (selection && !selection.isCollapsed) return;
+    const link = document.querySelector(`.pager a[rel='${event.key === "ArrowLeft" ? "prev" : "next"}']`);
+    if (link) {
+      event.preventDefault();
+      link.click();
+    }
+  }
+});
