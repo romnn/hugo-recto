@@ -1,0 +1,18 @@
+{{- /* Code is written out as plain text in the `<pre><code class="language-…">` shape that illumine
+       highlights after the build, and on the way through `illumine serve` in a live preview.
+       Line numbers default to `params.recto.lineNumbers` and a block overrides them with `{linenos=true}` or
+       `{linenos=false}`. */ -}}
+{{- $lang := .Type | default "text" }}
+{{- $lineNumbers := site.Params.recto.lineNumbers | default false }}
+{{- if isset .Options "linenos" }}
+  {{- $lineNumbers = and .Options.linenos (ne (string .Options.linenos) "false") }}
+{{- end }}
+<div class="code{{ if $lineNumbers }} code--numbered{{ end }}" data-lang="{{ $lang }}">
+  {{- if $lineNumbers }}
+  <pre class="code__lines" aria-hidden="true" data-pagefind-ignore>
+    {{- range seq (len (split .Inner "\n")) }}{{ . }}{{ "\n" }}{{ end -}}
+  </pre>
+  {{- end }}
+  <pre class="code__body"><code class="language-{{ $lang }}">{{ .Inner }}</code></pre>
+  <button type="button" class="icon-button code__copy" aria-label="Copy code" data-pagefind-ignore>{{ partial "recto/icon.html" "copy" }}{{ partial "recto/icon.html" "check" }}</button>
+</div>

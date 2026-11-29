@@ -1,0 +1,147 @@
+/* Code themes the development picker offers besides the default; written by running
+   `illumine css <light> <dark>` for each pair and scoping its rules to :root[data-code="<name>"]. */
+:root[data-code="catppuccin"] {
+  --code-background: light-dark(#eff1f5, #1e1e2e);
+  --code-text: light-dark(#4c4f69, #cdd6f4);
+  --code-faint: light-dark(#8c8fa1, #6c7086);
+}
+
+:root[data-code="catppuccin"] .hl-keyword { color: light-dark(#8839ef, #cba6f7); }
+:root[data-code="catppuccin"] .hl-function { color: light-dark(#1e66f5, #89b4fa); }
+:root[data-code="catppuccin"] .hl-type { color: light-dark(#df8e1d, #f9e2af); }
+:root[data-code="catppuccin"] .hl-string { color: light-dark(#40a02b, #a6e3a1); }
+:root[data-code="catppuccin"] .hl-constant { color: light-dark(#fe640b, #fab387); }
+:root[data-code="catppuccin"] .hl-comment { color: light-dark(#7c7f93, #9399b2); }
+:root[data-code="catppuccin"] .hl-parameter { color: light-dark(#e64553, #eba0ac); }
+:root[data-code="catppuccin"] .hl-attribute { color: light-dark(#df8e1d, #f9e2af); }
+:root[data-code="catppuccin"] .hl-operator { color: light-dark(#04a5e5, #89dceb); }
+:root[data-code="catppuccin"] .hl-punctuation { color: light-dark(#7c7f93, #9399b2); }
+:root[data-code="catppuccin"] .hl-property { color: light-dark(#7287fd, #b4befe); }
+:root[data-code="catppuccin"] .hl-special { color: light-dark(#d20f39, #f38ba8); }
+:root[data-code="catppuccin"] .hl-tag { color: light-dark(#8839ef, #cba6f7); }
+:root[data-code="catppuccin"] .hl-escape { color: light-dark(#ea76cb, #f5c2e7); }
+:root[data-code="catppuccin"] .hl-heading { color: light-dark(#d20f39, #f38ba8); font-weight: bold; }
+:root[data-code="catppuccin"] .hl-emphasis { color: light-dark(#d20f39, #f38ba8); font-style: italic; }
+:root[data-code="catppuccin"] .hl-strong { color: light-dark(#d20f39, #f38ba8); font-weight: bold; }
+:root[data-code="catppuccin"] .hl-link { color: light-dark(#7287fd, #b4befe); }
+:root[data-code="catppuccin"] .hl-raw { color: light-dark(#40a02b, #a6e3a1); }
+:root[data-code="catppuccin"] .hl-list { color: light-dark(#179299, #94e2d5); }
+:root[data-code="catppuccin"] .hl-quote { color: light-dark(#ea76cb, #f5c2e7); }
+:root[data-code="catppuccin"] .hl-inserted { color: light-dark(#40a02b, #a6e3a1); }
+:root[data-code="catppuccin"] .hl-deleted { color: light-dark(#d20f39, #f38ba8); }
+:root[data-code="one"] {
+  --code-background: light-dark(#fafafa, #282c34);
+  --code-text: light-dark(#383a42, #abb2bf);
+  --code-faint: light-dark(#a0a1a7, #5c6370);
+}
+
+:root[data-code="one"] .hl-keyword { color: light-dark(#a626a4, #c678dd); }
+:root[data-code="one"] .hl-function { color: light-dark(#4078f2, #61afef); }
+:root[data-code="one"] .hl-type { color: light-dark(#cb7701, #e5c07b); }
+:root[data-code="one"] .hl-string { color: light-dark(#50a14f, #98c379); }
+:root[data-code="one"] .hl-constant { color: light-dark(#b76b01, #d19a66); }
+:root[data-code="one"] .hl-comment { color: light-dark(#a0a1a7, #5c6370); }
+:root[data-code="one"] .hl-parameter { color: light-dark(#e45649, #e06c75); }
+:root[data-code="one"] .hl-attribute { color: light-dark(#cb7701, #e5c07b); }
+:root[data-code="one"] .hl-operator { color: light-dark(#0184bc, #56b6c2); }
+:root[data-code="one"] .hl-punctuation { color: light-dark(#383a42, #abb2bf); }
+:root[data-code="one"] .hl-property { color: light-dark(#e45649, #e06c75); }
+:root[data-code="one"] .hl-special { color: light-dark(#cb7701, #e5c07b); }
+:root[data-code="one"] .hl-tag { color: light-dark(#e45649, #e06c75); }
+:root[data-code="one"] .hl-escape { color: light-dark(#0184bc, #56b6c2); }
+:root[data-code="one"] .hl-heading { color: light-dark(#e45649, #e06c75); font-weight: bold; }
+:root[data-code="one"] .hl-emphasis { color: light-dark(#a626a4, #c678dd); font-style: italic; }
+:root[data-code="one"] .hl-strong { color: light-dark(#b76b01, #d19a66); font-weight: bold; }
+:root[data-code="one"] .hl-link { color: light-dark(#a626a4, #c678dd); }
+:root[data-code="one"] .hl-raw { color: light-dark(#50a14f, #98c379); }
+:root[data-code="one"] .hl-list { color: light-dark(#e45649, #e06c75); }
+:root[data-code="one"] .hl-quote { color: light-dark(#cb7701, #e5c07b); }
+:root[data-code="one"] .hl-inserted { color: light-dark(#50a14f, #98c379); }
+:root[data-code="one"] .hl-deleted { color: light-dark(#e45649, #e06c75); }
+:root[data-code="nightfox"] {
+  --code-background: light-dark(#f6f2ee, #161616);
+  --code-text: light-dark(#3d2b5a, #f2f4f8);
+  --code-faint: light-dark(#824d5b, #7b7c7e);
+}
+
+:root[data-code="nightfox"] .hl-keyword { color: light-dark(#6e33ce, #be95ff); }
+:root[data-code="nightfox"] .hl-function { color: light-dark(#223d90, #8cb6ff); }
+:root[data-code="nightfox"] .hl-type { color: light-dark(#ac5402, #08bdba); }
+:root[data-code="nightfox"] .hl-string { color: light-dark(#396847, #25be6a); }
+:root[data-code="nightfox"] .hl-constant { color: light-dark(#7f5152, #5ae0df); }
+:root[data-code="nightfox"] .hl-comment { color: light-dark(#837a72, #6e6f70); }
+:root[data-code="nightfox"] .hl-parameter { color: light-dark(#352c24, #dfdfe0); }
+:root[data-code="nightfox"] .hl-attribute { color: light-dark(#8b369a, #ff91c1); }
+:root[data-code="nightfox"] .hl-operator { color: light-dark(#643f61, #b6b8bb); }
+:root[data-code="nightfox"] .hl-punctuation { color: light-dark(#643f61, #b6b8bb); }
+:root[data-code="nightfox"] .hl-property { color: light-dark(#2848a9, #78a9ff); }
+:root[data-code="nightfox"] .hl-special { color: light-dark(#a5222f, #ee5396); }
+:root[data-code="nightfox"] .hl-tag { color: light-dark(#6e33ce, #be95ff); }
+:root[data-code="nightfox"] .hl-escape { color: light-dark(#924702, #2dc7c4); }
+:root[data-code="nightfox"] .hl-heading { color: light-dark(#ac5402, #08bdba); font-weight: bold; }
+:root[data-code="nightfox"] .hl-emphasis { color: light-dark(#8b369a, #ff7eb6); font-style: italic; }
+:root[data-code="nightfox"] .hl-strong { color: light-dark(#7f5152, #3ddbd9); font-weight: bold; }
+:root[data-code="nightfox"] .hl-link { color: light-dark(#924702, #2dc7c4); }
+:root[data-code="nightfox"] .hl-raw { color: light-dark(#7f5152, #3ddbd9); }
+:root[data-code="nightfox"] .hl-list { color: light-dark(#6e33ce, #be95ff); }
+:root[data-code="nightfox"] .hl-quote { color: light-dark(#2848a9, #78a9ff); }
+:root[data-code="nightfox"] .hl-inserted { color: light-dark(#396847, #25be6a); }
+:root[data-code="nightfox"] .hl-deleted { color: light-dark(#a5222f, #ee5396); }
+:root[data-code="github"] {
+  --code-background: light-dark(#ffffff, #0d1117);
+  --code-text: light-dark(#1f2328, #e6edf3);
+  --code-faint: light-dark(#6e7781, #6e7681);
+}
+
+:root[data-code="github"] .hl-keyword { color: light-dark(#cf222e, #ff7b72); }
+:root[data-code="github"] .hl-function { color: light-dark(#8250df, #d2a8ff); }
+:root[data-code="github"] .hl-type { color: light-dark(#953800, #ffa657); }
+:root[data-code="github"] .hl-string { color: light-dark(#0a3069, #a5d6ff); }
+:root[data-code="github"] .hl-constant { color: light-dark(#0550ae, #79c0ff); }
+:root[data-code="github"] .hl-comment { color: light-dark(#6e7781, #8b949e); }
+:root[data-code="github"] .hl-parameter { color: light-dark(#1f2328, #e6edf3); }
+:root[data-code="github"] .hl-attribute { color: light-dark(#0550ae, #79c0ff); }
+:root[data-code="github"] .hl-operator { color: light-dark(#0550ae, #79c0ff); }
+:root[data-code="github"] .hl-punctuation { color: light-dark(#1f2328, #e6edf3); }
+:root[data-code="github"] .hl-property { color: light-dark(#0550ae, #79c0ff); }
+:root[data-code="github"] .hl-special { color: light-dark(#cf222e, #ff7b72); }
+:root[data-code="github"] .hl-tag { color: light-dark(#116329, #7ee787); }
+:root[data-code="github"] .hl-escape { color: light-dark(#116329, #7ee787); }
+:root[data-code="github"] .hl-heading { color: light-dark(#0550ae, #79c0ff); font-weight: bold; }
+:root[data-code="github"] .hl-emphasis { color: light-dark(#1f2328, #e6edf3); font-style: italic; }
+:root[data-code="github"] .hl-strong { color: light-dark(#1f2328, #e6edf3); font-weight: bold; }
+:root[data-code="github"] .hl-link { color: light-dark(#0a3069, #a5d6ff); }
+:root[data-code="github"] .hl-raw { color: light-dark(#0550ae, #79c0ff); }
+:root[data-code="github"] .hl-list { color: light-dark(#3b2300, #f2cc60); }
+:root[data-code="github"] .hl-quote { color: light-dark(#59636e, #7d8590); }
+:root[data-code="github"] .hl-inserted { color: light-dark(#116329, #7ee787); }
+:root[data-code="github"] .hl-deleted { color: light-dark(#82071e, #ffa198); }
+:root[data-code="rose-pine"] {
+  --code-background: light-dark(#faf4ed, #191724);
+  --code-text: light-dark(#575279, #e0def4);
+  --code-faint: light-dark(#9893a5, #6e6a86);
+}
+
+:root[data-code="rose-pine"] .hl-keyword { color: light-dark(#286983, #31748f); }
+:root[data-code="rose-pine"] .hl-function { color: light-dark(#d7827e, #ebbcba); }
+:root[data-code="rose-pine"] .hl-type { color: light-dark(#56949f, #9ccfd8); }
+:root[data-code="rose-pine"] .hl-string { color: light-dark(#ea9d34, #f6c177); }
+:root[data-code="rose-pine"] .hl-constant { color: light-dark(#ea9d34, #f6c177); }
+:root[data-code="rose-pine"] .hl-comment { color: light-dark(#9893a5, #6e6a86); }
+:root[data-code="rose-pine"] .hl-parameter { color: light-dark(#907aa9, #c4a7e7); }
+:root[data-code="rose-pine"] .hl-attribute { color: light-dark(#907aa9, #c4a7e7); }
+:root[data-code="rose-pine"] .hl-operator { color: light-dark(#797593, #908caa); }
+:root[data-code="rose-pine"] .hl-punctuation { color: light-dark(#797593, #908caa); }
+:root[data-code="rose-pine"] .hl-property { color: light-dark(#907aa9, #c4a7e7); }
+:root[data-code="rose-pine"] .hl-special { color: light-dark(#b4637a, #eb6f92); }
+:root[data-code="rose-pine"] .hl-tag { color: light-dark(#56949f, #9ccfd8); }
+:root[data-code="rose-pine"] .hl-escape { color: light-dark(#286983, #31748f); }
+:root[data-code="rose-pine"] .hl-heading { color: light-dark(#907aa9, #c4a7e7); font-weight: bold; }
+:root[data-code="rose-pine"] .hl-emphasis { color: light-dark(#575279, #e0def4); font-style: italic; }
+:root[data-code="rose-pine"] .hl-strong { color: light-dark(#575279, #e0def4); font-weight: bold; }
+:root[data-code="rose-pine"] .hl-link { color: light-dark(#907aa9, #c4a7e7); }
+:root[data-code="rose-pine"] .hl-raw { color: light-dark(#797593, #908caa); }
+:root[data-code="rose-pine"] .hl-list { color: light-dark(#9893a5, #6e6a86); }
+:root[data-code="rose-pine"] .hl-quote { color: light-dark(#797593, #908caa); }
+:root[data-code="rose-pine"] .hl-inserted { color: light-dark(#286983, #31748f); }
+:root[data-code="rose-pine"] .hl-deleted { color: light-dark(#b4637a, #eb6f92); }

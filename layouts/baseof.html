@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="{{ site.Language.Locale | default "en" }}">
+<head>
+  {{- partial "recto/head.html" . }}
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  {{- /* The menu drawer on narrow screens opens through this checkbox, so it works without JavaScript. */}}
+  <input type="checkbox" id="recto-menu" class="menu-toggle" aria-hidden="true" tabindex="-1">
+  <header class="topbar">
+    <label for="recto-menu" class="icon-button" aria-label="Open menu">{{ partial "recto/icon.html" "menu" }}</label>
+    <a class="brand" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
+    <button type="button" class="icon-button" data-search-open aria-label="Search">{{ partial "recto/icon.html" "search" }}</button>
+  </header>
+  <label for="recto-menu" class="menu-scrim" aria-hidden="true"></label>
+  <div class="shell{{ if not (partial "recto/has-toc.html" .) }} shell--wide{{ end }}">
+    <aside class="sidebar">
+      {{- partial "recto/sidebar.html" . }}
+    </aside>
+    <main id="content" class="main">
+      {{- block "main" . }}{{ end }}
+    </main>
+    {{- if partial "recto/has-toc.html" . }}
+    <aside class="toc" aria-label="On this page">
+      <p class="toc__title">On this page</p>
+      {{ .TableOfContents }}
+    </aside>
+    {{- end }}
+  </div>
+  {{- partial "recto/search.html" . }}
+  {{- if hugo.IsServer }}
+  {{- partial "recto/dev-picker.html" . }}
+  {{- end }}
+  {{- $js := resources.Get "recto/recto.js" | minify | fingerprint }}
+  <script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+</body>
+</html>

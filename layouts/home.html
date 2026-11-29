@@ -1,0 +1,40 @@
+{{- define "main" }}
+<div class="landing" data-pagefind-body>
+  {{- with .Params.hero }}
+  <header class="hero">
+    <h1 class="hero__title">{{ $.Title }}</h1>
+    {{- with .lead }}
+    <p class="hero__lead">{{ $.RenderString . }}</p>
+    {{- end }}
+    {{- with .command }}
+    <div class="hero__command">
+      <code>{{ . }}</code>
+      <button type="button" class="icon-button" data-copy="{{ . }}" aria-label="Copy command" data-pagefind-ignore>{{ partial "recto/icon.html" "copy" }}{{ partial "recto/icon.html" "check" }}</button>
+    </div>
+    {{- end }}
+    {{- with .actions }}
+    <div class="hero__actions">
+      {{- range $i, $action := . }}
+      {{- $href := "" }}
+      {{- with $action.page }}
+        {{- with site.GetPage . }}
+          {{- $href = .RelPermalink }}
+        {{- else }}
+          {{- errorf "recto: the hero action %q links to page %q, which does not exist" $action.label . }}
+        {{- end }}
+      {{- else }}
+        {{- $href = $action.url }}
+        {{- /* A site-relative path such as "bench/" gains the site's base path. */}}
+        {{- if not (urls.Parse $href).IsAbs }}{{ $href = relURL $href }}{{ end }}
+      {{- end }}
+      <a class="button{{ if eq $i 0 }} button--primary{{ end }}" href="{{ $href }}">{{ $action.label }}</a>
+      {{- end }}
+    </div>
+    {{- end }}
+  </header>
+  {{- end }}
+  <div class="prose">
+    {{ .Content }}
+  </div>
+</div>
+{{- end }}

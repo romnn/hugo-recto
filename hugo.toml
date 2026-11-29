@@ -1,0 +1,4 @@
+# Module settings a site inherits when it imports recto.
+[module.hugoVersion]
+# The templates read site.Language.Locale, which Hugo 0.158 introduced.
+min = "0.158.0"

@@ -1,0 +1,22 @@
+{{- /* One level of the documentation menu; sections recurse.
+       A section with `collapsed: true` starts closed unless the current page is inside it. */ -}}
+{{- $current := .current }}
+<ul>
+  {{- range where .section.Pages.ByWeight "Params.hidden" "!=" true }}
+  {{- $here := eq . $current }}
+  {{- if .IsSection }}
+  {{- $open := or (ne .Params.collapsed true) $here ($current.IsDescendant .) }}
+  <li>
+    <details{{ if $open }} open{{ end }}>
+      <summary>
+        <a href="{{ .RelPermalink }}"{{ if $here }} aria-current="page"{{ end }}>{{ .LinkTitle }}</a>
+        <span class="nav__chevron">{{ partial "recto/icon.html" "chevron" }}</span>
+      </summary>
+      {{- partial "recto/nav-list.html" (dict "section" . "current" $current) }}
+    </details>
+  </li>
+  {{- else }}
+  <li><a href="{{ .RelPermalink }}"{{ if $here }} aria-current="page"{{ end }}>{{ .LinkTitle }}</a></li>
+  {{- end }}
+  {{- end }}
+</ul>

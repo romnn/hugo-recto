@@ -1,0 +1,5 @@
+<h{{ .Level }} id="{{ .Anchor }}"
+  {{- range $name, $value := .Attributes }}{{ if ne $name "id" }} {{ $name }}="{{ $value }}"{{ end }}{{ end }}>
+  {{- .Text }}
+  {{- if ge .Level 2 }}<a class="anchor" href="#{{ .Anchor }}" aria-label="Link to this section" data-pagefind-ignore>#</a>{{ end -}}
+</h{{ .Level }}>

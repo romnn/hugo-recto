@@ -1,0 +1,72 @@
+{{- /* A panel for trying other text faces, weights and code themes while developing; baseof.html includes it only under hugo server.
+       The other faces load from Fontsource's CDN and the other code themes from dev/code-themes.css, so a built site never references them. */ -}}
+{{- $themes := resources.Get "recto/dev/code-themes.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $themes.RelPermalink }}">
+<div class="font-switcher" style="position:fixed;right:12px;bottom:12px;z-index:100;display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid #8888;border-radius:8px;background:Canvas;color:CanvasText;font:12px/1.2 system-ui,sans-serif;box-shadow:0 4px 16px #0003">
+  <label>text
+    <select data-font="text">
+      <option value="">Figtree</option>
+      <option value="geist|Geist Variable">Geist</option>
+      <option value="instrument-sans|Instrument Sans Variable">Instrument Sans</option>
+      <option value="plus-jakarta-sans|Plus Jakarta Sans Variable">Plus Jakarta Sans</option>
+    </select>
+  </label>
+  <label>code
+    <select data-code-theme>
+      <option value="">Carbon Light + Carbonfox</option>
+      <option value="nightfox">Dayfox + Carbonfox</option>
+      <option value="one">One Light + One Dark</option>
+      <option value="catppuccin">Catppuccin</option>
+      <option value="github">GitHub</option>
+      <option value="rose-pine">Rosé Pine</option>
+    </select>
+  </label>
+  <label>weight
+    <select data-weight>
+      <option>400</option>
+      <option>425</option>
+      <option>450</option>
+      <option>475</option>
+      <option>500</option>
+    </select>
+  </label>
+</div>
+<script>
+  (function () {
+    const root = document.documentElement.style;
+    function apply(value) {
+      if (!value) { root.removeProperty('--font-text'); return; }
+      const [pkg, family] = value.split('|');
+      const href = 'https://cdn.jsdelivr.net/npm/@fontsource-variable/' + pkg + '/index.css';
+      if (!document.querySelector('link[href="' + href + '"]')) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        document.head.append(link);
+      }
+      root.setProperty('--font-text', '"' + family + '", system-ui, sans-serif');
+    }
+    const font = document.querySelector('[data-font]');
+    font.value = localStorage.getItem('recto-font-text') || '';
+    apply(font.value);
+    font.addEventListener('change', () => {
+      localStorage.setItem('recto-font-text', font.value);
+      apply(font.value);
+    });
+    const code = document.querySelector("[data-code-theme]");
+    code.value = localStorage.getItem('recto-code') || '';
+    document.documentElement.dataset.code = code.value;
+    code.addEventListener('change', () => {
+      localStorage.setItem('recto-code', code.value);
+      document.documentElement.dataset.code = code.value;
+    });
+    // Without a stored choice the stylesheet's own --text-weight stays in force.
+    const weight = document.querySelector('[data-weight]');
+    weight.value = localStorage.getItem('recto-font-weight') || getComputedStyle(document.documentElement).getPropertyValue('--text-weight').trim();
+    weight.addEventListener('change', () => {
+      localStorage.setItem('recto-font-weight', weight.value);
+      root.setProperty('--text-weight', weight.value);
+    });
+    if (localStorage.getItem('recto-font-weight')) root.setProperty('--text-weight', weight.value);
+  })();
+</script>

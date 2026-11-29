@@ -1,0 +1,28 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} – {{ site.Title }}{{ end }}</title>
+{{- with .Description | default site.Params.description }}
+<meta name="description" content="{{ . }}">
+{{- end }}
+{{- /* An explicit light or dark choice is applied before first paint so the page never flashes the other theme.
+       Without a stored choice the attribute stays unset and the stylesheet follows the system setting. */}}
+<script>
+  try {
+    var theme = localStorage.getItem("recto-theme");
+    if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+  } catch (e) {}
+</script>
+<link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+<link rel="preload" href="{{ "recto/fonts/figtree.woff2" | relURL }}" as="font" type="font/woff2" crossorigin>
+{{- /* code.css colors highlighted code; `illumine css <light> <dark>` writes it, and a site picks other
+       palettes by writing its own assets/recto/code.css, which takes the theme's place. */}}
+{{- $styles := slice (resources.Get "recto/recto.css") (resources.Get "recto/code.css") }}
+{{- with resources.Get "recto/custom.css" }}
+  {{- $styles = $styles | append . }}
+{{- end }}
+{{- /* Published under recto/ so the stylesheet's relative font URLs resolve to static/recto/fonts. */}}
+{{- $css := $styles | resources.Concat "recto/recto.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{- with site.Params.recto.accent }}
+<style>:root { {{ with .light }}--accent-light: {{ . | safeCSS }};{{ end }} {{ with .dark }}--accent-dark: {{ . | safeCSS }};{{ end }} }</style>
+{{- end }}

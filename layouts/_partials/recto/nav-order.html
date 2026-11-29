@@ -1,0 +1,11 @@
+{{- /* The documentation pages in menu order, depth first, for the previous and next links. */ -}}
+{{- $pages := slice }}
+{{- range where .Pages.ByWeight "Params.hidden" "!=" true }}
+  {{- $pages = $pages | append . }}
+  {{- if .IsSection }}
+    {{- range partial "recto/nav-order.html" . }}
+      {{- $pages = $pages | append . }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- return $pages -}}

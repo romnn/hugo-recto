@@ -1,0 +1,11 @@
+{{- /* GitHub's alert syntax, such as `> [!NOTE]`, becomes a callout; any other quote stays a quote. */ -}}
+{{- if eq .Type "alert" }}
+<div class="callout callout--{{ .AlertType }}" role="note">
+  <p class="callout__title">{{ .AlertTitle | default (strings.FirstUpper .AlertType) }}</p>
+  {{ .Text }}
+</div>
+{{- else }}
+<blockquote>
+  {{ .Text }}
+</blockquote>
+{{- end }}

@@ -1,0 +1,26 @@
+{{- define "main" }}
+<article class="page">
+  {{- if partial "recto/has-toc.html" . }}
+  <details class="toc-inline">
+    <summary>On this page</summary>
+    {{ .TableOfContents }}
+  </details>
+  {{- end }}
+  <div class="prose" data-pagefind-body>
+    {{ .Content }}
+    {{- /* A section without its own text lists what it contains. */}}
+    {{- if and .IsSection (not .Content) }}
+    <h1>{{ .Title }}</h1>
+    <ul class="section-list">
+      {{- range where .Pages.ByWeight "Params.hidden" "!=" true }}
+      <li>
+        <a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
+        {{- with .Description }}<p>{{ . }}</p>{{ end }}
+      </li>
+      {{- end }}
+    </ul>
+    {{- end }}
+  </div>
+  {{- partial "recto/page-footer.html" . }}
+</article>
+{{- end }}

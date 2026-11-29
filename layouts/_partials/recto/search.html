@@ -1,0 +1,9 @@
+{{- /* Search runs on the Pagefind index that `pagefind --site public` writes after the Hugo build. */ -}}
+<dialog class="search" id="recto-search" aria-label="Search" data-pagefind-url="{{ "pagefind/pagefind.js" | relURL }}" data-base-url="{{ site.Home.RelPermalink }}">
+  <div class="search__field">
+    {{ partial "recto/icon.html" "search" }}
+    <input type="search" placeholder="Search {{ site.Title }}" autocomplete="off" spellcheck="false" aria-label="Search the documentation" aria-controls="recto-search-results">
+    <kbd>Esc</kbd>
+  </div>
+  <div class="search__results" id="recto-search-results" aria-live="polite"></div>
+</dialog>

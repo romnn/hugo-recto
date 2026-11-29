@@ -1,0 +1,31 @@
+<div class="sidebar__inner">
+  <div class="sidebar__head">
+    <a class="brand" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
+    <div class="theme-switch" role="group" aria-label="Color theme">
+      <button type="button" data-theme-choice="system" aria-label="Use the system theme" title="System">{{ partial "recto/icon.html" "monitor" }}</button>
+      <button type="button" data-theme-choice="light" aria-label="Use the light theme" title="Light">{{ partial "recto/icon.html" "sun" }}</button>
+      <button type="button" data-theme-choice="dark" aria-label="Use the dark theme" title="Dark">{{ partial "recto/icon.html" "moon" }}</button>
+    </div>
+  </div>
+  <button type="button" class="search-trigger" data-search-open>
+    {{ partial "recto/icon.html" "search" }}
+    <span>Search</span>
+    <kbd>/</kbd>
+  </button>
+  {{- with site.GetPage (printf "/%s" (site.Params.recto.section | default "docs")) }}
+  <nav class="nav" aria-label="Documentation">
+    {{ partial "recto/nav-list.html" (dict "section" . "current" $) }}
+  </nav>
+  {{- end }}
+  {{- with site.Menus.links }}
+  <ul class="links">
+    {{- range . }}
+    {{- if partial "recto/is-external.html" .URL }}
+    <li><a href="{{ .URL }}" class="external">{{ .Name }}{{ partial "recto/icon.html" "external" }}</a></li>
+    {{- else }}
+    <li><a href="{{ .URL }}">{{ .Name }}</a></li>
+    {{- end }}
+    {{- end }}
+  </ul>
+  {{- end }}
+</div>

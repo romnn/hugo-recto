@@ -1,0 +1,3 @@
+{{- /* Whether the page shows an "On this page" column: the home page never does, and a page opts out with `toc: false`. */ -}}
+{{- $show := and (not .IsHome) (ne .Params.toc false) (ne site.Params.recto.toc false) (strings.Contains (string .TableOfContents) "<li>") -}}
+{{- return $show -}}

@@ -1,0 +1,32 @@
+{{- $prev := false }}
+{{- $next := false }}
+{{- with site.GetPage (printf "/%s" (site.Params.recto.section | default "docs")) }}
+  {{- $order := partial "recto/nav-order.html" . }}
+  {{- range $i, $p := $order }}
+    {{- if eq $p $ }}
+      {{- if gt $i 0 }}{{ $prev = index $order (sub $i 1) }}{{ end }}
+      {{- if lt (add $i 1) (len $order) }}{{ $next = index $order (add $i 1) }}{{ end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $edit := "" }}
+{{- with and site.Params.recto.editURL .File }}
+  {{- $edit = printf "%s%s" site.Params.recto.editURL .Path }}
+{{- end }}
+{{- if or $prev $next $edit }}
+<footer class="page-footer">
+  {{- with $edit }}
+  <a class="page-footer__edit" href="{{ . }}">{{ partial "recto/icon.html" "edit" }}Edit this page</a>
+  {{- end }}
+  {{- if or $prev $next }}
+  <nav class="pager" aria-label="Previous and next page">
+    {{- with $prev }}
+    <a class="pager__link pager__link--prev" href="{{ .RelPermalink }}" rel="prev"><span>Previous</span>{{ .LinkTitle }}</a>
+    {{- end }}
+    {{- with $next }}
+    <a class="pager__link pager__link--next" href="{{ .RelPermalink }}" rel="next"><span>Next</span>{{ .LinkTitle }}</a>
+    {{- end }}
+  </nav>
+  {{- end }}
+</footer>
+{{- end }}

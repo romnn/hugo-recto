@@ -1,0 +1,5 @@
+{{- /* One entry of a `cards` grid: a title and a Markdown body. */ -}}
+<div class="card">
+  <h3 class="card__title">{{ .Get "title" }}</h3>
+  {{ .Inner | .Page.RenderString (dict "display" "block") }}
+</div>

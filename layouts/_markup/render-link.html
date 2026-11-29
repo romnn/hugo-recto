@@ -1,0 +1,4 @@
+{{- /* Links in page text, with an arrow after those that leave the site; a link around an image alone, such as a badge, keeps just its image. */ -}}
+{{- $external := partial "recto/is-external.html" .Destination -}}
+{{- $imageOnly := hasPrefix (trim (string .Text) " \n") "<img" -}}
+<a href="{{ .Destination | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $external }} class="external"{{ end }}>{{ .Text }}{{ if and $external (not $imageOnly) }}{{ partial "recto/icon.html" "external" }}{{ end }}</a>
