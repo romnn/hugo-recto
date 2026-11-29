@@ -9,15 +9,23 @@
   <div class="search__field">
     {{ partial "recto/icon.html" "search" }}
     <input type="text" role="combobox" aria-expanded="false" aria-controls="recto-search-results" aria-autocomplete="list" aria-label="Search the documentation" placeholder="Search {{ site.Title }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <span class="search__count" aria-hidden="true"></span>
     <kbd>Esc</kbd>
+    <button type="button" class="icon-button search__close" aria-label="Close search" data-search-close>{{ partial "recto/icon.html" "close" }}</button>
   </div>
-  <p class="search__message" role="status"></p>
   <div class="search__panes">
     <div class="search__results" id="recto-search-results" role="listbox" aria-label="Results"></div>
+    <p class="search__message" role="status"></p>
     <section class="search__preview" aria-label="Preview" tabindex="0"></section>
   </div>
+  {{- /* recto.js writes ⌘ for the modifier key on Apple platforms. */}}
   <p class="search__help">
-    <span><kbd>#</kbd> headings only</span>
-    <span class="search__keys"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>↵</kbd> open <kbd>Ctrl ↵</kbd> new tab <kbd>Ctrl U</kbd><kbd>Ctrl D</kbd> scroll preview</span>
+    <span>Type <kbd>#</kbd> for headings only</span>
+    <span class="search__keys">
+      <span><kbd>↑↓</kbd> move</span>
+      <span><kbd>↵</kbd> open</span>
+      <span><kbd><span data-modifier>Ctrl</span> ↵</kbd> new tab</span>
+      <span><kbd>Ctrl U/D</kbd> scroll preview</span>
+    </span>
   </p>
 </dialog>

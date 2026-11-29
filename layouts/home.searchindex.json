@@ -1,7 +1,7 @@
 {{- /* The search index: one record for each published page, with its address, its title, the trail of sections above it,
        and its rendered text as HTML.
-       recto.js parses the HTML once and draws from it everything the search shows: the page's lead, its sections, the
-       names documented with `def`, and the preview of each. */ -}}
+       recto.js parses the HTML once and draws from it every place the search finds: the page's lead, its sections and
+       the names documented with `def`; the preview shows the built page itself. */ -}}
 {{- /* A trail leaves out the home page and the documentation's own section, which every page shares. */}}
 {{- $root := site.GetPage (printf "/%s" (site.Params.recto.section | default "docs")) }}
 {{- $records := slice }}
