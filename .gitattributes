@@ -1,0 +1,2 @@
+# Third-party libraries copied in unchanged; GitHub leaves them out of the language statistics.
+assets/recto/vendor/** linguist-vendored
