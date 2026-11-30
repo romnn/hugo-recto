@@ -1,0 +1,4 @@
+# Output of building the example site.
+/exampleSite/public/
+/exampleSite/resources/
+.hugo_build.lock

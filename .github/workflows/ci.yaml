@@ -1,0 +1,38 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  MISE_GITHUB_TOKEN: ${{ github.token }}
+  MISE_AUTO_INSTALL: "0"
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+        with:
+          install: false
+          cache: true
+      - run: mise install go hugo
+      # The example site uses the theme's layouts, shortcodes and output formats, so a warning
+      # there is a theme defect.
+      - name: Build the example site
+        working-directory: exampleSite
+        run: mise exec -- hugo --panicOnWarning --minify
+      - name: Check the script's syntax
+        run: node --check assets/recto/recto.js
+      # A vendored library ships only with its licence notice, which `/*!` keeps through minification.
+      - name: Check the vendored licence headers
+        run: |
+          for file in assets/recto/vendor/*.js; do
+            head -c 3 "$file" | grep -qx '/\*!' || { echo "$file lacks its /*! licence header"; exit 1; }
+          done
