@@ -383,6 +383,10 @@ if (dialog) {
   const count = dialog.querySelector(".search__count");
   const RECENT_KEY = "recto-recent-searches";
   const LIMIT = 20;
+  // Queries are kept short, so a pasted page cannot make matching slow; the 404 page's search,
+  // which sets the query itself, shares the limit.
+  const QUERY_LIMIT = 100;
+  input.maxLength = QUERY_LIMIT;
   const GLYPHS = { page: "¶", heading: "#", name: "{}" };
   let hits = [];
   let previewed = null;
@@ -559,7 +563,8 @@ if (dialog) {
   // `#` before a query searches headings alone.
   // Each destination is listed once, at its best place.
   const match = ({ all, words, names, tokenize, processTerm }, query) => {
-    let needle = query.trim();
+    // Titles are composed (NFC) when the index is read, so a pasted title must be too.
+    let needle = query.slice(0, QUERY_LIMIT).trim().normalize("NFC");
     const headingsOnly = needle.startsWith("#");
     if (headingsOnly) needle = needle.slice(1).trim();
     const allowed = (record) => !headingsOnly || record.heading;
@@ -584,24 +589,28 @@ if (dialog) {
       .map(({ item, positions }) => ({ type: "result", record: item, ranges: runs(positions), terms: queryWords }));
     // A word with a typo is a word of the index one slip away, or two for a word of eight letters or
     // more; words under three letters must be spelled right.
-    // A typed word that the index holds stands for itself; otherwise its nearest words stand for it.
-    // Each typed word needs one, and a record must hold one for each.
-    // MiniSearch finds the candidates, counting a swap as two changes, and `slips` judges them.
-    const corrections = (word) => {
-      const allowance = word.length < 3 ? 0 : word.length < 8 ? 1 : 2;
-      const candidates = words.search(word, { ...settings, prefix: false, fuzzy: allowance * 2 || false }).flatMap((result) => result.terms);
-      const near = [...new Set(candidates)].map((term) => ({ term, slips: slips(word, term) })).filter((candidate) => candidate.slips <= allowance);
-      const nearest = Math.min(...near.map((candidate) => candidate.slips));
-      return near.filter((candidate) => candidate.slips === nearest).map((candidate) => candidate.term);
-    };
+    // A record must hold such a word for every typed word, and fewer slips in all rank higher, so a
+    // correctly typed word beats a correction of it.
+    // MiniSearch finds the candidates, counting a swap as two changes, and admits a record's word
+    // only when `slips` allows it; a word is judged in each record, never across the whole index,
+    // so a nearer word elsewhere cannot crowd out the one a record holds.
     const misspelled = () => {
-      const typed = tokenize(needle)
-        .map((word) => processTerm(word))
-        .filter(Boolean);
-      const corrected = typed.map(corrections);
-      if (corrected.length === 0 || corrected.some((terms) => terms.length === 0)) return [];
-      const queries = corrected.map((terms) => ({ combineWith: "OR", queries: terms }));
-      return found(words.search({ combineWith: "AND", queries }, { ...settings, prefix: false }));
+      const typed = [...new Set(tokenize(needle).map((word) => processTerm(word)).filter(Boolean))];
+      if (typed.length === 0) return [];
+      const distances = new Map();
+      const distance = (word, term) => {
+        const key = `${word} ${term}`;
+        if (!distances.has(key)) distances.set(key, slips(word, term));
+        return distances.get(key);
+      };
+      const queries = typed.map((word) => {
+        const allowance = word.length < 3 ? 0 : word.length < 8 ? 1 : 2;
+        return { queries: [word], fuzzy: allowance * 2 || false, boostDocument: (_, term) => (distance(word, term) <= allowance ? 1 : 0) };
+      });
+      const results = words.search({ combineWith: "AND", queries }, { ...settings, prefix: false, tokenize: (word) => [word], processTerm: (word) => word });
+      const cost = (result) => typed.reduce((sum, word) => sum + Math.min(...result.terms.map((term) => distance(word, term))), 0);
+      // The sort is stable, so records of equal cost keep MiniSearch's order.
+      return found(results.map((result) => ({ result, cost: cost(result) })).sort((a, b) => a.cost - b.cost).map(({ result }) => result));
     };
     const typos = spelled.length + worded.length + abbreviated.length === 0 ? misspelled() : [];
 
@@ -779,8 +788,7 @@ if (dialog) {
     }
     if (selected < 0) {
       input.removeAttribute("aria-activedescendant");
-      preview.replaceChildren();
-      previewed = null;
+      clearPreview();
       return;
     }
     input.setAttribute("aria-activedescendant", rows[selected].id);
@@ -788,8 +796,7 @@ if (dialog) {
     // A narrow screen hides the preview, so it fetches nothing there.
     // Moving onto the result already shown, as the only result does, keeps where its preview is.
     if (!preview.checkVisibility()) {
-      preview.replaceChildren();
-      previewed = null;
+      clearPreview();
     } else if (hits[selected] !== previewed) {
       previewed = hits[selected];
       showPreview(previewed);
@@ -861,8 +868,14 @@ if (dialog) {
   // The preview shows the result's page once it is in, if the result is still the one selected;
   // until then the previous preview stays.
   // Only the latest request paints, so a slow answer for an earlier selection, or an earlier
-  // request for this one, never replaces what is shown.
+  // request for this one, never replaces what is shown, and clearing the preview cancels a paint
+  // still to come.
   let request = 0;
+  const clearPreview = () => {
+    request += 1;
+    previewed = null;
+    preview.replaceChildren();
+  };
   const showPreview = (hit) => {
     const asked = ++request;
     if (hit.type !== "result") {
