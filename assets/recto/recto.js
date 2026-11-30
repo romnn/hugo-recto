@@ -2,6 +2,16 @@
 
 const root = document.documentElement;
 
+// The id an address's fragment names; a fragment that is not valid percent-encoding, such as one
+// for the id `rate-%`, names the id as written.
+const idOf = (fragment) => {
+  try {
+    return decodeURIComponent(fragment);
+  } catch {
+    return fragment;
+  }
+};
+
 // Color theme: "system" removes the attribute so the stylesheet follows the operating system.
 const THEME_KEY = "recto-theme";
 
@@ -224,7 +234,7 @@ const tocNav = document.querySelector(".toc > nav");
 const prose = document.querySelector(".prose");
 if (tocNav && prose) {
   const entries = [...tocNav.querySelectorAll("a[href^='#']")]
-    .map((link) => ({ link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
+    .map((link) => ({ link, heading: document.getElementById(idOf(link.hash.slice(1))) }))
     .filter(({ heading }) => heading);
   const marker = document.createElement("span");
   marker.className = "toc__marker";
@@ -246,7 +256,7 @@ if (tocNav && prose) {
       return shown > 0 && shown >= Math.min(enough, end - start) - 1;
     });
     // The section the address points at is marked as the current one while it is in view.
-    const target = decodeURIComponent(location.hash.slice(1));
+    const target = idOf(location.hash.slice(1));
     for (const { link } of entries) link.removeAttribute("aria-current");
     inView.find(({ heading }) => heading.id === target)?.link.setAttribute("aria-current", "location");
 
@@ -344,7 +354,7 @@ const highlightWords = highlighted.searchParams.get("highlight");
 if (highlightWords !== null) {
   const text = document.querySelector(".prose");
   let blocks = text ? [...text.children] : [];
-  const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  const target = location.hash && document.getElementById(idOf(location.hash.slice(1)));
   // The section runs from the heading at or above the target to the next heading of its level or
   // a higher one.
   const isHeading = (block) => /^H[2-6]$/.test(block.tagName);
@@ -373,11 +383,13 @@ if (dialog) {
   const count = dialog.querySelector(".search__count");
   const RECENT_KEY = "recto-recent-searches";
   const LIMIT = 20;
-  // A search for typos allows an edit per three letters, up to two, so a swapped pair such as
-  // `hlep` still finds `help`, while short words must be spelled right.
-  const FUZZY = (term) => (term.length < 3 ? false : Math.min(2, Math.ceil(term.length / 3)));
+  // Queries are kept short, so a pasted page cannot make matching slow; the 404 page's search,
+  // which sets the query itself, shares the limit.
+  const QUERY_LIMIT = 100;
+  input.maxLength = QUERY_LIMIT;
   const GLYPHS = { page: "¶", heading: "#", name: "{}" };
   let hits = [];
+  let previewed = null;
   let selected = -1;
 
   // Controls, line numbers and text for assistive technology are left out of what the search
@@ -405,6 +417,7 @@ if (dialog) {
   // A record is a place the search finds: a page, which its lead stands for; a section of it; or a
   // name, which is either a section whose heading is all code, such as a configuration key, or a
   // name documented with `def`, found by the name alone.
+  // Every section is marked as a heading, a code heading included, for the search of headings.
   const records = (pages) => {
     const all = [];
     for (const page of pages) {
@@ -416,19 +429,19 @@ if (dialog) {
         let record;
         if (heading) {
           if (level === 2) parent = null;
-          const title = heading.textContent.trim();
+          const title = heading.textContent.trim().normalize("NFC");
           const code = heading.children.length === 1 && heading.firstElementChild.tagName === "CODE" && heading.firstElementChild.textContent.trim() === title;
-          record = { kind: code ? "name" : "heading", title, trail: parent ? `${trail} › ${parent}` : trail, url: `${page.url}#${id}` };
+          record = { kind: code ? "name" : "heading", heading: true, title, trail: parent ? `${trail} › ${parent}` : trail, url: `${page.url}#${id}` };
           if (level === 2) parent = title;
         } else {
-          record = { kind: "page", title: page.title, trail: page.trail, url: page.url };
+          record = { kind: "page", title: page.title.normalize("NFC"), trail: page.trail, url: page.url };
         }
-        record.text = blocks.map((block) => block.textContent).join(" ").replace(/\s+/g, " ").trim();
+        record.text = blocks.map((block) => block.textContent).join(" ").replace(/\s+/g, " ").trim().normalize("NFC");
         all.push(record);
         const where = heading ? `${record.trail} › ${record.title}` : trail;
         for (const block of blocks) {
           for (const name of block.querySelectorAll(".def[id] > code")) {
-            all.push({ kind: "name", title: name.textContent, trail: where, url: `${page.url}#${name.parentElement.id}`, text: "" });
+            all.push({ kind: "name", title: name.textContent.normalize("NFC"), trail: where, url: `${page.url}#${name.parentElement.id}`, text: "" });
           }
         }
       }
@@ -456,7 +469,7 @@ if (dialog) {
       });
       words.addAll(all.map(({ title, text }, id) => ({ id, title, text })));
       const names = new Fzf(all, { selector: (record) => record.title, casing: "smart-case" });
-      return { all, words, names };
+      return { all, words, names, tokenize: MiniSearch.getDefault("tokenize"), processTerm: MiniSearch.getDefault("processTerm") };
     });
     engine.catch(() => {
       engine = null;
@@ -481,7 +494,6 @@ if (dialog) {
 
   // How many slips turn one word into the other, where a slip is a letter added, dropped, changed,
   // or swapped with its neighbour: `hlep` is one slip from `help`.
-  // MiniSearch counts a swap as two changes, so it finds candidates and this decides.
   const slips = (a, b) => {
     const rows = [...Array(a.length + 1)].map((_, i) => [i, ...Array(b.length).fill(0)]);
     for (let j = 1; j <= b.length; j += 1) rows[0][j] = j;
@@ -550,41 +562,60 @@ if (dialog) {
   // corrected words are marked.
   // `#` before a query searches headings alone.
   // Each destination is listed once, at its best place.
-  const match = ({ all, words, names }, query) => {
-    let needle = query.trim();
+  const match = ({ all, words, names, tokenize, processTerm }, query) => {
+    // The index's titles and text are composed (NFC) when it is read, so the query is too.
+    let needle = query.slice(0, QUERY_LIMIT).trim().normalize("NFC");
     const headingsOnly = needle.startsWith("#");
     if (headingsOnly) needle = needle.slice(1).trim();
-    const allowed = (record) => !headingsOnly || record.kind === "heading";
+    const allowed = (record) => !headingsOnly || record.heading;
     if (!needle) return all.filter(allowed).map((record) => ({ type: "result", record, ranges: [], terms: [] }));
     const queryWords = needle.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
     const exact = bare(needle);
     const spelled = all
       .filter((record) => allowed(record) && bare(record.title) === exact)
-      .map((record) => ({ type: "result", record, ranges: [0, withoutArgument(record.title).length], terms: queryWords }));
+      .map((record) => ({ type: "result", record, ranges: [0, withoutArgument(record.title).length], terms: [exact, ...queryWords] }));
     const settings = { combineWith: "AND", fields: headingsOnly ? ["title"] : undefined, filter: (result) => allowed(all[result.id]) };
-    // Words as typed match whole or by their start; a word with a typo must be a whole word one
-    // slip away, or two for a word of eight letters or more.
-    const search = (fuzzy) =>
-      words
-        .search(needle, { ...settings, fuzzy, prefix: !fuzzy })
-        .filter(
-          (result) =>
-            !fuzzy || result.terms.every((term) => queryWords.some((word) => slips(word, term) <= (word.length < 8 ? 1 : 2))),
-        )
-        .map((result) => {
-          const record = all[result.id];
-          return { type: "result", record, ranges: occurrences(record.title, result.terms), terms: result.terms };
-        });
-    const worded = search(false);
+    const found = (results) =>
+      results.map((result) => {
+        const record = all[result.id];
+        return { type: "result", record, ranges: occurrences(record.title, result.terms), terms: result.terms };
+      });
+    // Words as typed match whole or by their start.
+    const worded = found(words.search(needle, { ...settings, prefix: true }));
     const abbreviated = names
       .find(needle.replace(/\s+/g, ""))
       .filter(({ item, positions }) => allowed(item) && abbreviates(item.title, positions))
       .map(({ item, positions }) => ({ type: "result", record: item, ranges: runs(positions), terms: queryWords }));
-    const misspelled = spelled.length + worded.length + abbreviated.length === 0 ? search(FUZZY) : [];
+    // A word with a typo is a word of the index one slip away, or two for a word of eight letters or
+    // more; words under three letters must be spelled right.
+    // A record must hold such a word for every typed word, and fewer slips in all rank higher, so a
+    // correctly typed word beats a correction of it.
+    // MiniSearch finds the candidates, counting a swap as two changes, and admits a record's word
+    // only when `slips` allows it; a word is judged in each record, never across the whole index,
+    // so a nearer word elsewhere cannot crowd out the one a record holds.
+    const misspelled = () => {
+      const typed = [...new Set(tokenize(needle).map((word) => processTerm(word)).filter(Boolean))];
+      if (typed.length === 0) return [];
+      const distances = new Map();
+      const distance = (word, term) => {
+        const key = `${word} ${term}`;
+        if (!distances.has(key)) distances.set(key, slips(word, term));
+        return distances.get(key);
+      };
+      const queries = typed.map((word) => {
+        const allowance = word.length < 3 ? 0 : word.length < 8 ? 1 : 2;
+        return { queries: [word], fuzzy: allowance * 2 || false, boostDocument: (_, term) => (distance(word, term) <= allowance ? 1 : 0) };
+      });
+      const results = words.search({ combineWith: "AND", queries }, { ...settings, prefix: false, tokenize: (word) => [word], processTerm: (word) => word });
+      const cost = (result) => typed.reduce((sum, word) => sum + Math.min(...result.terms.map((term) => distance(word, term))), 0);
+      // The sort is stable, so records of equal cost keep MiniSearch's order.
+      return found(results.map((result) => ({ result, cost: cost(result) })).sort((a, b) => a.cost - b.cost).map(({ result }) => result));
+    };
+    const typos = spelled.length + worded.length + abbreviated.length === 0 ? misspelled() : [];
 
     const seen = new Set();
-    return [...spelled, ...worded, ...abbreviated, ...misspelled].filter((hit) => !seen.has(hit.record.url) && seen.add(hit.record.url));
+    return [...spelled, ...worded, ...abbreviated, ...typos].filter((hit) => !seen.has(hit.record.url) && seen.add(hit.record.url));
   };
 
   // The text around the first of the words, which says why a result found by its text is there:
@@ -757,12 +788,19 @@ if (dialog) {
     }
     if (selected < 0) {
       input.removeAttribute("aria-activedescendant");
-      preview.replaceChildren();
+      clearPreview();
       return;
     }
     input.setAttribute("aria-activedescendant", rows[selected].id);
     rows[selected].scrollIntoView({ block: "nearest" });
-    showPreview(hits[selected]);
+    // A narrow screen hides the preview, so it fetches nothing there.
+    // Moving onto the result already shown, as the only result does, keeps where its preview is.
+    if (!preview.checkVisibility()) {
+      clearPreview();
+    } else if (hits[selected] !== previewed) {
+      previewed = hits[selected];
+      showPreview(previewed);
+    }
   };
 
   // Opens the selected result, in a new tab when asked, or runs a recent search again.
@@ -771,6 +809,8 @@ if (dialog) {
     if (!hit) return;
     if (hit.type === "recent") {
       input.value = hit.query;
+      // A click may have moved focus to the row, which the new results replace.
+      input.focus();
       render();
       return;
     }
@@ -784,20 +824,31 @@ if (dialog) {
   };
 
   // The preview shows the result's page as it is built, with its highlighted code, so it fetches
-  // the page, once a session, and keeps its text without the controls the preview cannot use.
+  // the page and keeps its text without the controls the preview cannot use.
+  // Links and images point where they do on that page, `#decoding` included, not on the page open
+  // now; a malformed address stays as written rather than blanking the preview.
+  // The last few pages stay at hand, so moving between results on them does not fetch again.
+  const PAGES_KEPT = 8;
   const pages = new Map();
   const pageOf = (url) => {
     const path = url.split("#")[0];
     if (!pages.has(path)) {
       const page = fetch(path)
-        .then((response) => (response.ok ? response.text() : Promise.reject(new Error(response.statusText))))
-        .then((html) => {
+        .then((response) => (response.ok ? response.text().then((html) => [html, response.url]) : Promise.reject(new Error(response.statusText))))
+        .then(([html, address]) => {
           const prose = new DOMParser().parseFromString(html, "text/html").querySelector(".prose");
           if (!prose) throw new Error("the page has no text");
           prose.querySelectorAll(CONTROLS).forEach((element) => element.remove());
+          for (const [selector, attribute] of [["[href]", "href"], ["[src]", "src"]]) {
+            for (const element of prose.querySelectorAll(selector)) {
+              const value = element.getAttribute(attribute);
+              if (URL.canParse(value, address)) element.setAttribute(attribute, new URL(value, address).href);
+            }
+          }
           return prose;
         });
-      page.catch(() => pages.delete(path));
+      page.catch(() => pages.get(path) === page && pages.delete(path));
+      if (pages.size >= PAGES_KEPT) pages.delete(pages.keys().next().value);
       pages.set(path, page);
     }
     return pages.get(path);
@@ -816,17 +867,27 @@ if (dialog) {
 
   // The preview shows the result's page once it is in, if the result is still the one selected;
   // until then the previous preview stays.
+  // Only the latest request paints, so a slow answer for an earlier selection, or an earlier
+  // request for this one, never replaces what is shown, and clearing the preview cancels a paint
+  // still to come.
+  let request = 0;
+  const clearPreview = () => {
+    request += 1;
+    previewed = null;
+    preview.replaceChildren();
+  };
   const showPreview = (hit) => {
+    const asked = ++request;
     if (hit.type !== "result") {
       preview.replaceChildren();
       return;
     }
     pageOf(hit.record.url).then(
       (page) => {
-        if (hits[selected] === hit) paint(hit, page);
+        if (asked === request) paint(hit, page);
       },
       () => {
-        if (hits[selected] === hit) preview.replaceChildren(where(hit.record), Object.assign(document.createElement("p"), { className: "search__unavailable", textContent: "Couldn’t load this page. ↵ opens it." }));
+        if (asked === request) preview.replaceChildren(where(hit.record), Object.assign(document.createElement("p"), { className: "search__unavailable", textContent: "Couldn’t load this page. ↵ opens it." }));
       },
     );
   };
@@ -836,7 +897,7 @@ if (dialog) {
   // after the result's address when its text found it, or else its address.
   const paint = (hit, page) => {
     const prose = page.cloneNode(true);
-    const id = decodeURIComponent(hit.record.url.split("#")[1] ?? "");
+    const id = idOf(hit.record.url.split("#")[1] ?? "");
     const anchor = id ? prose.querySelector(`[id="${CSS.escape(id)}"]`) : null;
     const target = hit.record.kind === "name" ? anchor?.closest("tr, li, p") : null;
     target?.classList.add("is-target");
@@ -844,13 +905,6 @@ if (dialog) {
     prose.querySelectorAll("[hidden]").forEach((element) => element.removeAttribute("hidden"));
     prose.querySelectorAll(".code--collapsed").forEach((element) => element.classList.remove("code--collapsed"));
     prose.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
-    // Links point where they do on their own page, `#decoding` included, not on the page open now.
-    const source = new URL(hit.record.url.split("#")[0], location.href);
-    // A malformed link stays as written rather than blanking the whole preview.
-    prose.querySelectorAll("a[href]").forEach((link) => {
-      const href = link.getAttribute("href");
-      if (URL.canParse(href, source)) link.href = new URL(href, source).href;
-    });
     markIn(prose, wordPattern(hit.terms));
     preview.replaceChildren(where(hit.record), prose);
     const mark = [...prose.querySelectorAll("mark")].find((element) => !anchor || anchor.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING);
