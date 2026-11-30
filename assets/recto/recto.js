@@ -425,19 +425,19 @@ if (dialog) {
         let record;
         if (heading) {
           if (level === 2) parent = null;
-          const title = heading.textContent.trim();
+          const title = heading.textContent.trim().normalize("NFC");
           const code = heading.children.length === 1 && heading.firstElementChild.tagName === "CODE" && heading.firstElementChild.textContent.trim() === title;
           record = { kind: code ? "name" : "heading", heading: true, title, trail: parent ? `${trail} › ${parent}` : trail, url: `${page.url}#${id}` };
           if (level === 2) parent = title;
         } else {
-          record = { kind: "page", title: page.title, trail: page.trail, url: page.url };
+          record = { kind: "page", title: page.title.normalize("NFC"), trail: page.trail, url: page.url };
         }
         record.text = blocks.map((block) => block.textContent).join(" ").replace(/\s+/g, " ").trim();
         all.push(record);
         const where = heading ? `${record.trail} › ${record.title}` : trail;
         for (const block of blocks) {
           for (const name of block.querySelectorAll(".def[id] > code")) {
-            all.push({ kind: "name", title: name.textContent, trail: where, url: `${page.url}#${name.parentElement.id}`, text: "" });
+            all.push({ kind: "name", title: name.textContent.normalize("NFC"), trail: where, url: `${page.url}#${name.parentElement.id}`, text: "" });
           }
         }
       }
@@ -464,13 +464,8 @@ if (dialog) {
         searchOptions: { prefix: true, boost: { title: 3 } },
       });
       words.addAll(all.map(({ title, text }, id) => ({ id, title, text })));
-      // Every word the index holds, split as MiniSearch splits it, for correcting typos.
-      const tokenize = MiniSearch.getDefault("tokenize");
-      const processTerm = MiniSearch.getDefault("processTerm");
-      const vocabulary = [...new Set(all.flatMap(({ title, text }) => tokenize(`${title} ${text}`).map((word) => processTerm(word)).filter(Boolean)))];
-      // Positions come back in the title as written, so marks land on the letters that matched.
-      const names = new Fzf(all, { selector: (record) => record.title, casing: "smart-case", normalize: false });
-      return { all, words, names, vocabulary, tokenize, processTerm };
+      const names = new Fzf(all, { selector: (record) => record.title, casing: "smart-case" });
+      return { all, words, names, tokenize: MiniSearch.getDefault("tokenize"), processTerm: MiniSearch.getDefault("processTerm") };
     });
     engine.catch(() => {
       engine = null;
@@ -563,7 +558,7 @@ if (dialog) {
   // corrected words are marked.
   // `#` before a query searches headings alone.
   // Each destination is listed once, at its best place.
-  const match = ({ all, words, names, vocabulary, tokenize, processTerm }, query) => {
+  const match = ({ all, words, names, tokenize, processTerm }, query) => {
     let needle = query.trim();
     const headingsOnly = needle.startsWith("#");
     if (headingsOnly) needle = needle.slice(1).trim();
@@ -589,17 +584,23 @@ if (dialog) {
       .map(({ item, positions }) => ({ type: "result", record: item, ranges: runs(positions), terms: queryWords }));
     // A word with a typo is a word of the index one slip away, or two for a word of eight letters or
     // more; words under three letters must be spelled right.
-    // Each typed word needs a correction, and a record must hold one of each.
+    // A typed word that the index holds stands for itself; otherwise its nearest words stand for it.
+    // Each typed word needs one, and a record must hold one for each.
+    // MiniSearch finds the candidates, counting a swap as two changes, and `slips` judges them.
+    const corrections = (word) => {
+      const allowance = word.length < 3 ? 0 : word.length < 8 ? 1 : 2;
+      const candidates = words.search(word, { ...settings, prefix: false, fuzzy: allowance * 2 || false }).flatMap((result) => result.terms);
+      const near = [...new Set(candidates)].map((term) => ({ term, slips: slips(word, term) })).filter((candidate) => candidate.slips <= allowance);
+      const nearest = Math.min(...near.map((candidate) => candidate.slips));
+      return near.filter((candidate) => candidate.slips === nearest).map((candidate) => candidate.term);
+    };
     const misspelled = () => {
-      const corrections = tokenize(needle)
+      const typed = tokenize(needle)
         .map((word) => processTerm(word))
-        .filter(Boolean)
-        .map((word) => {
-          const allowance = word.length < 3 ? 0 : word.length < 8 ? 1 : 2;
-          return vocabulary.filter((term) => Math.abs(term.length - word.length) <= allowance && slips(word, term) <= allowance);
-        });
-      if (corrections.length === 0 || corrections.some((terms) => terms.length === 0)) return [];
-      const queries = corrections.map((terms) => ({ combineWith: "OR", queries: terms }));
+        .filter(Boolean);
+      const corrected = typed.map(corrections);
+      if (corrected.length === 0 || corrected.some((terms) => terms.length === 0)) return [];
+      const queries = corrected.map((terms) => ({ combineWith: "OR", queries: terms }));
       return found(words.search({ combineWith: "AND", queries }, { ...settings, prefix: false }));
     };
     const typos = spelled.length + worded.length + abbreviated.length === 0 ? misspelled() : [];
@@ -784,8 +785,12 @@ if (dialog) {
     }
     input.setAttribute("aria-activedescendant", rows[selected].id);
     rows[selected].scrollIntoView({ block: "nearest" });
+    // A narrow screen hides the preview, so it fetches nothing there.
     // Moving onto the result already shown, as the only result does, keeps where its preview is.
-    if (hits[selected] !== previewed) {
+    if (!preview.checkVisibility()) {
+      preview.replaceChildren();
+      previewed = null;
+    } else if (hits[selected] !== previewed) {
       previewed = hits[selected];
       showPreview(previewed);
     }
@@ -835,7 +840,7 @@ if (dialog) {
           }
           return prose;
         });
-      page.catch(() => pages.delete(path));
+      page.catch(() => pages.get(path) === page && pages.delete(path));
       if (pages.size >= PAGES_KEPT) pages.delete(pages.keys().next().value);
       pages.set(path, page);
     }
@@ -855,19 +860,21 @@ if (dialog) {
 
   // The preview shows the result's page once it is in, if the result is still the one selected;
   // until then the previous preview stays.
-  // A narrow screen hides the preview, so it fetches nothing there.
+  // Only the latest request paints, so a slow answer for an earlier selection, or an earlier
+  // request for this one, never replaces what is shown.
+  let request = 0;
   const showPreview = (hit) => {
+    const asked = ++request;
     if (hit.type !== "result") {
       preview.replaceChildren();
       return;
     }
-    if (!preview.checkVisibility()) return;
     pageOf(hit.record.url).then(
       (page) => {
-        if (hits[selected] === hit) paint(hit, page);
+        if (asked === request) paint(hit, page);
       },
       () => {
-        if (hits[selected] === hit) preview.replaceChildren(where(hit.record), Object.assign(document.createElement("p"), { className: "search__unavailable", textContent: "Couldn’t load this page. ↵ opens it." }));
+        if (asked === request) preview.replaceChildren(where(hit.record), Object.assign(document.createElement("p"), { className: "search__unavailable", textContent: "Couldn’t load this page. ↵ opens it." }));
       },
     );
   };
