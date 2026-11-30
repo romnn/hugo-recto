@@ -202,15 +202,19 @@ document.addEventListener(
 
 // Mark each side of inline code that a selection runs across, so that side takes the selection's
 // color, and code whose text is wholly selected; see `code[data-selected]`.
-const inlineCode = [...document.querySelectorAll(".prose :not(pre) > code")].map((code) => {
-  // At the end of a paragraph or cell the browser paints its own line-end mark where the code's
-  // right side is, so that side is never marked there.
-  const block = code.closest("p, li, td, th, dt, dd, h1, h2, h3, h4, h5, h6, blockquote");
-  const rest = document.createRange();
-  rest.setStartAfter(code);
-  if (block) rest.setEnd(block, block.childNodes.length);
-  return { code, endsBlock: block !== null && rest.toString().trim() === "" };
-});
+// Only code that runs inside a line is marked. A site may lay code out as a box of its own, such as
+// a command row that scrolls sideways, and a strip reaching past such a box would make it scroll.
+const inlineCode = [...document.querySelectorAll(".prose :not(pre) > code")]
+  .filter((code) => getComputedStyle(code).display === "inline")
+  .map((code) => {
+    // At the end of a paragraph or cell the browser paints its own line-end mark where the code's
+    // right side is, so that side is never marked there.
+    const block = code.closest("p, li, td, th, dt, dd, h1, h2, h3, h4, h5, h6, blockquote");
+    const rest = document.createRange();
+    rest.setStartAfter(code);
+    if (block) rest.setEnd(block, block.childNodes.length);
+    return { code, endsBlock: block !== null && rest.toString().trim() === "" };
+  });
 if (inlineCode.length > 0) {
   document.addEventListener("selectionchange", () => {
     const selection = getSelection();
