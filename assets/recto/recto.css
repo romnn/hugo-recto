@@ -669,7 +669,8 @@ a.external .icon {
   color: light-dark(#2a3039, #d2d7de);
 }
 
-.prose :where(a) {
+/* A link that leaves the site is underlined under its text only, not under its arrow. */
+.prose :where(a:not(.external), a.external > .external__text) {
   text-decoration: underline;
   text-decoration-color: color-mix(in oklab, var(--accent) 35%, transparent);
   text-underline-offset: 0.18em;

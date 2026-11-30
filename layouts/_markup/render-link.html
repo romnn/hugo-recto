@@ -1,4 +1,7 @@
-{{- /* Links in page text, with an arrow after those that leave the site; a link around an image alone, such as a badge, keeps just its image. */ -}}
+{{- /* Links in page text, with an arrow after those that leave the site; a link around an image alone, such as a badge, keeps just its image.
+       The text of a link with an arrow is wrapped, so the underline ends with the text while the arrow still takes the click. */ -}}
 {{- $external := partial "recto/is-external.html" .Destination -}}
 {{- $imageOnly := hasPrefix (trim (string .Text) " \n") "<img" -}}
-<a href="{{ .Destination | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $external }} class="external"{{ end }}>{{ .Text }}{{ if and $external (not $imageOnly) }}{{ partial "recto/icon.html" "external" }}{{ end }}</a>
+<a href="{{ .Destination | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $external }} class="external"{{ end }}>
+  {{- if and $external (not $imageOnly) }}<span class="external__text">{{ .Text }}</span>{{ partial "recto/icon.html" "external" }}{{ else }}{{ .Text }}{{ end -}}
+</a>
