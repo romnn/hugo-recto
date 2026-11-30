@@ -9,7 +9,7 @@
 <dialog class="search" id="recto-search" aria-label="Search" data-base-url="{{ site.Home.RelPermalink }}" data-index="{{ $index }}" data-minisearch="{{ $minisearch.RelPermalink }}" data-fzf="{{ $fzf.RelPermalink }}">
   <div class="search__field">
     {{ partial "recto/icon.html" "search" }}
-    <input type="text" role="combobox" aria-expanded="false" aria-controls="recto-search-results" aria-autocomplete="list" aria-label="Search the documentation" placeholder="Search {{ site.Title }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <input type="text" maxlength="100" role="combobox" aria-expanded="false" aria-controls="recto-search-results" aria-autocomplete="list" aria-label="Search the documentation" placeholder="Search {{ site.Title }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
     <span class="search__count" aria-hidden="true"></span>
     <kbd>Esc</kbd>
     <button type="button" class="icon-button search__close" aria-label="Close search" data-search-close>{{ partial "recto/icon.html" "close" }}</button>
