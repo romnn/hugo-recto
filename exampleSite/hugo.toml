@@ -1,0 +1,20 @@
+# A small site that uses every part of the theme, so CI can build it and changes can be tried
+# without a consuming project; go.mod points the module at this checkout.
+baseURL = 'https://example.com/recto/'
+title = 'recto example'
+locale = 'en-us'
+
+[module]
+[[module.imports]]
+path = 'github.com/romnn/hugo-recto'
+
+[outputs]
+home = ['html', 'rss', 'markdown', 'llms', 'searchindex']
+section = ['html', 'rss', 'markdown']
+page = ['html', 'markdown']
+
+[params]
+  description = 'An example site for the recto documentation theme.'
+
+[params.recto]
+  editURL = 'https://github.com/romnn/hugo-recto/edit/main/exampleSite/content/'

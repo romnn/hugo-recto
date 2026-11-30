@@ -1,0 +1,12 @@
+# Tools for building the example site; Hugo shells out to Go to resolve the theme module.
+[tools]
+go = "latest"
+hugo = "latest"
+
+[settings]
+lockfile = true
+lockfile_platforms = [
+  "linux-x64",
+  "macos-arm64",
+  "windows-x64",
+]
