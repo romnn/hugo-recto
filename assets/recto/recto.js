@@ -436,7 +436,7 @@ if (dialog) {
         } else {
           record = { kind: "page", title: page.title.normalize("NFC"), trail: page.trail, url: page.url };
         }
-        record.text = blocks.map((block) => block.textContent).join(" ").replace(/\s+/g, " ").trim();
+        record.text = blocks.map((block) => block.textContent).join(" ").replace(/\s+/g, " ").trim().normalize("NFC");
         all.push(record);
         const where = heading ? `${record.trail} › ${record.title}` : trail;
         for (const block of blocks) {
@@ -563,7 +563,7 @@ if (dialog) {
   // `#` before a query searches headings alone.
   // Each destination is listed once, at its best place.
   const match = ({ all, words, names, tokenize, processTerm }, query) => {
-    // Titles are composed (NFC) when the index is read, so a pasted title must be too.
+    // The index's titles and text are composed (NFC) when it is read, so the query is too.
     let needle = query.slice(0, QUERY_LIMIT).trim().normalize("NFC");
     const headingsOnly = needle.startsWith("#");
     if (headingsOnly) needle = needle.slice(1).trim();
