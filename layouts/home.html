@@ -15,7 +15,7 @@
     {{- end }}
     {{- with .actions }}
     <div class="hero__actions">
-      {{- range $i, $action := . }}
+      {{- range $action := . }}
       {{- $href := "" }}
       {{- with $action.page }}
         {{- with site.GetPage . }}
@@ -28,7 +28,7 @@
         {{- /* A site-relative path such as "bench/" gains the site's base path. */}}
         {{- if not (urls.Parse $href).IsAbs }}{{ $href = relURL $href }}{{ end }}
       {{- end }}
-      <a class="button{{ if eq $i 0 }} button--primary{{ end }}" href="{{ $href }}">{{ $action.label }}</a>
+      <a class="hero__action" href="{{ $href }}">{{ $action.label }}</a>
       {{- end }}
     </div>
     {{- end }}
