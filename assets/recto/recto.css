@@ -848,14 +848,14 @@ a.external .icon {
 }
 
 /* A shell session, and a command, wraps a line too long for it, as a terminal does, and the line's
-   further rows hang four characters in, two past a command after its `$ ` prompt, so they read as
-   the rest of that line rather than as a line of their own.
+   further rows hang eight characters in, deeper than output usually indents its own lines, such as
+   Cargo's right-aligned `   Compiling` and `    Finished`, so they read as the rest of their line.
    A block with marked lines or a gutter keeps one row per line, so its marks and numbers stay on
    their lines. */
 :is(.code[data-lang="console"], .code--command):not(.code--marked, .code--gutter) .code__body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  text-indent: 4ch hanging each-line;
+  text-indent: 8ch hanging each-line;
 }
 
 .code .code__lines {

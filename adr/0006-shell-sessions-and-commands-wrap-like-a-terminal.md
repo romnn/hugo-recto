@@ -11,7 +11,9 @@ A terminal wraps a long line at its width, so wrapping is the faithful rendering
 ## Decision
 
 - A `console` block, and a command row ([ADR 5](0005-one-line-shell-blocks-as-command-rows.md)), wraps a line too long for it, anywhere if it must, as a terminal does.
-- Each wrapped line's further rows hang four characters in, two past a command after its `$ ` prompt (`text-indent: 4ch hanging each-line`), so they read as the rest of that line rather than as a line of their own, and the next `$` stands out at the edge.
+- Each wrapped line's further rows hang eight characters in (`text-indent: 8ch hanging each-line`), deeper than output usually indents its own lines, such as Cargo's right-aligned `   Compiling` and `    Finished`, so they read as the rest of their line rather than as a line of their own.
+  CSS can only hang from the block's edge, not from each line's own indentation, so output indented eight or more spaces can still look like a wrapped row.
+- The site's default line numbers (`params.recto.lineNumbers`) leave `console` blocks out, since a session's line numbers mean nothing and would stop it wrapping; `linenos` on a block still turns them on.
 - A block that marks lines or has a gutter of line numbers or change signs does not wrap: its marks and numbers are drawn a line height apart and would drift off their lines.
 - Every other code block keeps its lines unwrapped and scrolls sideways.
 
