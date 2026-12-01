@@ -1,6 +1,7 @@
 {{- /* The capture `assets/terminals/<name>.ansi` as a Markdown `console` fence, its SGR escape sequences still in,
        for the `terminal` shortcode's page and its Markdown copy.
-       The fence is longer than any run of backticks in the capture, so none of its lines can close it. */ -}}
+       The fence is longer than any run of backticks in the capture once its escapes are gone, so none of its lines can
+       close it. */ -}}
 {{- $text := "" }}
 {{- with resources.Get (printf "terminals/%s.ansi" .name) }}
   {{- $text = trim .Content "\n" }}
@@ -8,7 +9,7 @@
   {{- errorf "recto: terminal %q: assets/terminals/%s.ansi does not exist: %s" .name .name .position }}
 {{- end }}
 {{- $fence := "```" }}
-{{- range findRE "`{3,}" $text }}
+{{- range findRE "`{3,}" (replaceRE `\x1b\[[0-9;:]*m` "" $text) }}
   {{- if ge (len .) (len $fence) }}{{ $fence = strings.Repeat (add (len .) 1) "`" }}{{ end }}
 {{- end }}
 {{- return printf "%sconsole\n%s\n%s" $fence $text $fence }}

@@ -57,7 +57,7 @@ function showCopied(element) {
 function sessionCommands(session) {
   const commands = [];
   let continued = false;
-  for (const line of session.split("\n").map((line) => line.replace(/\r$/, ""))) {
+  for (const line of session.split("\n")) {
     if (!continued && !line.startsWith("$ ")) continue;
     commands.push(continued ? line : line.slice(2));
     continued = line.endsWith("\\");

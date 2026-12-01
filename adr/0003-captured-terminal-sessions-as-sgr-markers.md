@@ -14,7 +14,7 @@ Converting captures to HTML before the build, as some sites did with terminal-to
 ## Decision
 
 - A site commits raw captures as `assets/terminals/<name>.ansi`: one or more `$ command` lines, each followed by its output, with SGR escape sequences only.
-- `{{< terminal "name" >}}` renders a capture as a `console` code block, through the same render hook as a fenced block, so it gets the terminal header, the copy button and collapsing.
+- `{{< terminal "name" >}}` renders a capture as a `console` code block, through the same render hook as a fenced block, so it gets the terminal header and the copy button.
   It replaces each SGR sequence with an empty `<span data-sgr="…">` marker, and fails the build when any other escape byte is left, such as a cursor movement.
 - illumine turns a `console` block into the session: `$` lines and their `\` continuations as Bash, output in the styles its markers select, with the 16 base colors from `--ansi-0` to `--ansi-15`.
 - The Markdown copy writes the capture as a `console` fence without its escape sequences.
@@ -25,7 +25,7 @@ Converting captures to HTML before the build, as some sites did with terminal-to
 
 ## Consequences
 
-- A capture with progress output or cursor movement has to be captured through a pipe, or the build fails.
+- A capture may hold SGR sequences only: one with any other escape sequence, such as the erase `ESC [K` that gcc writes even through a pipe, fails the build until the capture script takes it out.
 - A site changes one terminal color with one line of CSS, such as `:root { --ansi-240: light-dark(#d0d7de, #484f58); }`, or the whole pair by writing its own `code.css` with `illumine css <light> <dark> --terminal light=<name> --terminal dark=<name>`.
 - Without illumine, as in a plain `hugo server` preview, a session shows its text without colors.
 

@@ -7,6 +7,6 @@
 {{- $block := .Page.RenderString (dict "display" "block") $fenced }}
 {{- $block = replaceRE `\x1b\[([0-9;:]*)m` `<span data-sgr="$1"></span>` $block }}
 {{- if strings.Contains $block "\x1b" }}
-  {{- errorf "recto: terminal %q: assets/terminals/%s.ansi holds an escape sequence other than a color or style, such as a cursor movement; capture it through a pipe: %s" $name $name .Position }}
+  {{- errorf "recto: terminal %q: assets/terminals/%s.ansi holds an escape sequence other than a color or style, such as a cursor movement or an erase; take it out in the capture script: %s" $name $name .Position }}
 {{- end }}
 {{- $block | safeHTML }}
