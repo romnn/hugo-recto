@@ -8,7 +8,7 @@
   {{- end }}
   {{- partial "recto/page-tools.html" . }}
   <div class="prose">
-    {{ .Content }}
+    {{ partial "recto/content.html" . }}
     {{- /* A section without its own text lists what it contains. */}}
     {{- if and .IsSection (not .Content) }}
     <h1>{{ .Title }}</h1>

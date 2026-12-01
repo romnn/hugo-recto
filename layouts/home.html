@@ -35,7 +35,7 @@
   </header>
   {{- end }}
   <div class="prose">
-    {{ .Content }}
+    {{ partial "recto/content.html" . }}
   </div>
   {{- partial "recto/page-footer.html" . }}
 </div>

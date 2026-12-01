@@ -578,8 +578,9 @@ a.external .icon {
   font-size: 0.875rem;
 }
 
+/* A `#` takes no room, so it never moves to a line of its own after a heading that ends in a token. */
 .anchor {
-  position: relative;
+  position: absolute;
   margin-inline-start: 0.25em;
   font-size: 0.75em;
   opacity: 0;
@@ -617,12 +618,9 @@ a.external .icon {
    the `#` covers that text for as long as it shows. */
 .def {
   position: relative;
-  white-space: nowrap;
 }
 
 .def > .anchor {
-  position: absolute;
-  left: 100%;
   margin: 0;
   padding-inline: 0.2em 0.3em;
   background: var(--body-background);
@@ -712,6 +710,21 @@ a.external .icon {
 
 .prose :where(tr:nth-child(2n)) {
   background: none;
+}
+
+/* Inline code without spaces is a token, such as a flag or a path, and so is a documented name;
+   `recto/content.html` wraps each in `.token` with the punctuation it touches. A token moves to the
+   next line whole rather than breaking at a hyphen or slash, and wraps only when it is longer than a
+   line, so its wrapper is an inline block. The wrapper takes the text's line height, so the code
+   inside keeps its look and place, and a selection fills its line. */
+.prose :where(.token) {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* A link's underline does not reach into an inline block by itself. */
+.prose :where(a .token) {
+  text-decoration: inherit;
 }
 
 /* Inline code's sides are borders rather than padding. A selection is painted only behind text,
