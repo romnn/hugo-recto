@@ -12,7 +12,7 @@
   {{- end }}
   {{- $url := .RelPermalink }}
   {{- with .OutputFormats.Get "html" }}{{ $url = .RelPermalink }}{{ end }}
-  {{- $records = $records | append (dict "url" $url "title" .LinkTitle "trail" (delimit $trail " › ") "html" (string (partial "recto/content.html" .))) }}
+  {{- $records = $records | append (dict "url" $url "title" .LinkTitle "trail" (delimit $trail " › ") "html" (string .Content)) }}
 {{- end }}
 {{- /* The HTML stays as it is, rather than with every angle bracket escaped, which makes the index a quarter larger. */}}
 {{- jsonify (dict "noHTMLEscape" true) $records }}

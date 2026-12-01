@@ -616,21 +616,18 @@ a.external .icon {
    Its `#` takes no room, so the text after the name, often a comma, keeps its place, and on hover
    the `#` covers that text for as long as it shows. */
 .def {
-  display: inline-block;
-  max-width: 100%;
   position: relative;
 }
 
 .def > .anchor {
   position: absolute;
-  left: 100%;
   margin: 0;
   padding-inline: 0.2em 0.3em;
   background: var(--body-background);
   font-size: 0.85em;
 }
 
-.prose .def:target code {
+.prose .def:target > code {
   border-color: var(--selection);
   background-color: var(--selection);
 }
@@ -715,18 +712,18 @@ a.external .icon {
   background: none;
 }
 
-/* Inline code without spaces is a token, such as a flag or a path, and `recto/content.html` wraps
-   it in `.token`. A token moves to the next line whole rather than breaking at a hyphen or slash,
-   and wraps only when it is longer than a line, so its wrapper is an inline block. The wrapper takes
-   the text's line height, so the code inside keeps its look and place, and a selection fills its
-   line. A documented name (`.def`) is such a block too, with its `#`. */
+/* Inline code without spaces is a token, such as a flag or a path, and so is a documented name;
+   `recto/content.html` wraps each in `.token` with the punctuation it touches. A token moves to the
+   next line whole rather than breaking at a hyphen or slash, and wraps only when it is longer than a
+   line, so its wrapper is an inline block. The wrapper takes the text's line height, so the code
+   inside keeps its look and place, and a selection fills its line. */
 .prose :where(.token) {
   display: inline-block;
   max-width: 100%;
 }
 
 /* A link's underline does not reach into an inline block by itself. */
-.prose :where(a .token, a .def) {
+.prose :where(a .token) {
   text-decoration: inherit;
 }
 

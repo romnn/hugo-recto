@@ -463,8 +463,8 @@ if (dialog) {
         all.push(record);
         const where = heading ? `${record.trail} › ${record.title}` : trail;
         for (const block of blocks) {
-          for (const name of block.querySelectorAll(".def[id] code")) {
-            all.push({ kind: "name", title: name.textContent.normalize("NFC"), trail: where, url: `${page.url}#${name.closest(".def").id}`, text: "" });
+          for (const name of block.querySelectorAll(".def[id] > code")) {
+            all.push({ kind: "name", title: name.textContent.normalize("NFC"), trail: where, url: `${page.url}#${name.parentElement.id}`, text: "" });
           }
         }
       }
