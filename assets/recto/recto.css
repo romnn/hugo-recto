@@ -998,7 +998,7 @@ a.external .icon {
    A command written without its prompt gets one drawn before it, which a copy leaves out. */
 .code--command {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .code--command .code__view {
@@ -1006,20 +1006,25 @@ a.external .icon {
   min-width: 0;
 }
 
-/* A command too long for the row wraps, so all of it can be read before it is run, and its further
-   lines hang under the command, past its two-character prompt. */
-.code--command pre {
+.code--command .code__body {
   padding-block: 0.6rem;
-  padding-inline-start: calc(1.1rem + 2ch);
-  text-indent: -2ch;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 
+/* A command too long for the row wraps, so all of it can be read before it is run, and its further
+   rows hang under the command, past its two-character prompt.
+   With marked lines it keeps one row, since the marks are drawn a line height apart. */
+.code--command:not(.code--marked) .code__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-indent: 2ch hanging;
+}
+
+/* The button sits beside the command's first row, centered on it: half of what the 2.6rem row,
+   0.6rem of padding on each side of a 1.4rem line, leaves around the 1.75rem button. */
 .code--command .code__copy {
   position: static;
   flex: none;
-  margin-inline-end: 0.4rem;
+  margin: 0.425rem 0.4rem 0 0;
   opacity: 1;
 }
 

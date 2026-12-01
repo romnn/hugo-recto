@@ -15,11 +15,12 @@ Sites worked around it with a `command` shortcode of their own, as gh-runner did
 - The row's copy button always shows, where a block's button shows only under the pointer, since copying is what the row is for.
 - A command written without a prompt gets a faint `$ ` drawn before it in CSS, which a copy and a selection leave out, so the row reads as a command to run without the header that said so.
 - A one-line `console` block, a `$ command` without output, gets the same row: its own prompt takes the same faint color, and the copy rule still leaves the prompt out.
+  A one-line `sh` block written with its `$ ` prompt is treated as that `console` line, so its prompt shows once and is not copied.
   A session with output has more than one line and keeps its header.
 - A block with a `title` keeps its header even when it is one line, since the title names a file or says what the block is.
   A multi-line block keeps the terminal header.
 - A command row has no line numbers, even where the site turns them on.
-- A command too long for the row wraps, its further lines hanging under the command past the prompt, so the whole command can be read before it is run; every other block keeps its lines unwrapped.
+- A command too long for the row wraps, its further rows hanging under the command past the prompt, so the whole command can be read before it is run.
 
 ## Consequences
 
