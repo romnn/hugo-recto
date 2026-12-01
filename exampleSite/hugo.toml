@@ -13,6 +13,11 @@ home = ['html', 'rss', 'markdown', 'llms', 'searchindex']
 section = ['html', 'rss', 'markdown']
 page = ['html', 'markdown']
 
+# A link that leaves the site, so the sidebar's external arrow is built too.
+[[menus.links]]
+  name = 'Source on GitHub'
+  url = 'https://github.com/romnn/hugo-recto'
+
 [params]
   description = 'An example site for the recto documentation theme.'
 
