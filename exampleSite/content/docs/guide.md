@@ -4,6 +4,10 @@ description: Code blocks, tabs and documented names.
 weight: 1
 ---
 
+# Code blocks, tabs and names
+
+This page shows the blocks a page can use, from a command to a captured terminal session.
+
 ## Install
 
 {{< tabs group="install" >}}

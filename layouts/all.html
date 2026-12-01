@@ -1,14 +1,20 @@
 {{- define "main" }}
+{{- $content := partial "recto/content.html" . }}
+{{- /* A page's text usually starts with its title, written as `# Title`; "On this page" comes after it, so the title
+       leads the page. */}}
+{{- $title := "" }}
+{{- with findRE `^\s*<h1[\s\S]*?</h1>` $content 1 }}{{ $title = index . 0 }}{{ end }}
 <article class="page">
-  {{- if partial "recto/has-toc.html" . }}
-  <details class="toc-inline">
-    <summary>On this page</summary>
-    {{ .TableOfContents }}
-  </details>
-  {{- end }}
   {{- partial "recto/page-tools.html" . }}
   <div class="prose">
-    {{ partial "recto/content.html" . }}
+    {{- $title | safeHTML }}
+    {{- if partial "recto/has-toc.html" . }}
+    <details class="toc-inline">
+      <summary>On this page</summary>
+      {{ .TableOfContents }}
+    </details>
+    {{- end }}
+    {{ strings.TrimPrefix $title $content | safeHTML }}
     {{- /* A section without its own text lists what it contains. */}}
     {{- if and .IsSection (not .Content) }}
     <h1>{{ .Title }}</h1>
