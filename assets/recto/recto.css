@@ -823,9 +823,9 @@ a.external .icon {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-/* Every row is one line of the source, never wrapped, so the marks the render hook draws a line
-   height apart stay on their lines; they start at the top of the text, inside the padding, and the
-   band repeats sideways under code that scrolls. */
+/* Every row is one line of the source, never wrapped except in shell sessions (below), so the marks
+   the render hook draws a line height apart stay on their lines; they start at the top of the text,
+   inside the padding, and the band repeats sideways under code that scrolls. */
 .code pre {
   margin: 0;
   padding: 0.95rem 1.1rem;
@@ -845,6 +845,17 @@ a.external .icon {
 
 .code .code__body {
   overflow-x: auto;
+}
+
+/* A shell session, and a command, wraps a line too long for it, as a terminal does, and the line's
+   further rows hang eight characters in, deeper than output usually indents its own lines, such as
+   Cargo's right-aligned `   Compiling` and `    Finished`, so they read as the rest of their line.
+   A block with marked lines or a gutter keeps one row per line, so its marks and numbers stay on
+   their lines. */
+:is(.code[data-lang="console"], .code--command):not(.code--marked, .code--gutter) .code__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-indent: 8ch hanging each-line;
 }
 
 .code .code__lines {
@@ -1018,15 +1029,6 @@ a.external .icon {
    the command's line. */
 .code--command pre {
   padding-block: 0.6rem;
-}
-
-/* A command too long for the row wraps, so all of it can be read before it is run, and its further
-   rows hang under the command, past its two-character prompt.
-   With marked lines it keeps one row, since the marks are drawn a line height apart. */
-.code--command:not(.code--marked) .code__body {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  text-indent: 2ch hanging;
 }
 
 /* The button sits beside the command's first row, centered on it: half of what the 2.6rem row,

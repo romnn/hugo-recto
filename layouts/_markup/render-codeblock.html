@@ -5,7 +5,7 @@
        A block takes these options after its language, as in ```rust {title="build.rs" hl_lines=[2,"4-5"]}:
        - `title`: a file name or caption for a header above the code; shell languages get a terminal header without one,
          unless they are a single command (see `$command`).
-       - `linenos` (or `lineNos`): `true` or `false`, overriding `params.recto.lineNumbers`.
+       - `linenos` (or `lineNos`): `true` or `false`, overriding `params.recto.lineNumbers`, which leaves out `console` blocks.
        - `hl_lines`, `ins` and `del`: the lines to highlight, mark as inserted, and mark as removed, as a list of
          line numbers and ranges; Hugo turns the list into zero-based inclusive pairs.
        - `collapse`: show only that many lines until the reader asks for all of them. */ -}}
@@ -20,7 +20,8 @@
 {{- if and $command (hasPrefix .Inner "$ ") }}{{ $lang = "console" }}{{ end }}
 {{- $header := or $title (and $terminal (not $command)) }}
 
-{{- $lineNumbers := site.Params.recto.lineNumbers | default false }}
+{{- /* Line numbers mean nothing in a shell session, so the site's default leaves `console` blocks out, and they wrap. */}}
+{{- $lineNumbers := and (site.Params.recto.lineNumbers | default false) (ne $lang "console") }}
 {{- range $key := slice "linenos" "lineNos" }}
   {{- if isset $.Options $key }}
     {{- $value := index $.Options $key }}
