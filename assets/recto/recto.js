@@ -419,8 +419,10 @@ if (dialog) {
   // Splits a page's text into its lead, the text before its first heading, and its sections, each
   // from a heading with an id at the top level of the text to the next one; nested content, such as
   // tabs, stays with the section that holds it.
+  // The arrow of a link that leaves the site is left out as well: its word joiner would count as a
+  // letter and make the link's last word another word.
   const split = (root) => {
-    root.querySelectorAll(CONTROLS).forEach((element) => element.remove());
+    root.querySelectorAll(`${CONTROLS}, .external__arrow`).forEach((element) => element.remove());
     let part = { id: "", level: 1, heading: null, blocks: [] };
     const parts = [part];
     for (const block of [...root.children]) {
@@ -444,10 +446,6 @@ if (dialog) {
     for (const page of pages) {
       const template = document.createElement("template");
       template.innerHTML = page.html;
-      // Format characters are invisible, yet the tokenizer counts them as letters: the word joiner
-      // before an external link's arrow would make the link's last word another word.
-      const text = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
-      while (text.nextNode()) text.currentNode.data = text.currentNode.data.replace(/\p{Cf}/gu, "");
       const trail = page.trail ? `${page.trail} › ${page.title}` : page.title;
       let parent = null;
       for (const { id, level, heading, blocks } of split(template.content)) {

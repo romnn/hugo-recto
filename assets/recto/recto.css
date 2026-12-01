@@ -143,16 +143,12 @@ kbd {
 }
 
 /* An arrow after a link that leaves the site, sized to the link's text.
-   It stays on the line of the link's last word: the line may break inside the text, but not
-   between the text and the arrow.
-   Firefox keeps them together because the link does not wrap, and Chromium and WebKit also need
-   the word joiner the templates put before the arrow. */
-a.external:has(> .external__text) {
+   It stays on the line of the link's last word: a word joiner before it allows no break there, and
+   the arrow's span keeps browsers from breaking before the icon all the same.
+   The joiner cannot be selected, so a copy of the link's text does not carry it. */
+.external__arrow {
   white-space: nowrap;
-}
-
-.external__text {
-  white-space: normal;
+  user-select: none;
 }
 
 a.external .icon {
