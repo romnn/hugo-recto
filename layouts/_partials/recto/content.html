@@ -1,0 +1,4 @@
+{{- /* A page's rendered text, with each piece of inline code that has no spaces, such as a flag or a path, wrapped in
+       `<span class="token">`, so it moves to the next line whole (see `.token` in recto.css). Goldmark writes inline
+       code as a bare `<code>`, while a code block's has a language class, so only inline code matches. */ -}}
+{{- replaceRE `<code>([^\s<]+)</code>` `<span class="token"><code>$1</code></span>` .Content | safeHTML -}}
