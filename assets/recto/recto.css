@@ -890,8 +890,7 @@ a.external .icon {
   color: var(--code-del-sign);
 }
 
-/* A file name, or the terminal a shell block runs in, labels the block, and the copy button joins
-   it. */
+/* A file name or caption labels the block, and the copy button joins it. */
 .code__header {
   display: flex;
   align-items: center;
@@ -912,17 +911,8 @@ a.external .icon {
   white-space: nowrap;
 }
 
-.code__header .icon {
-  width: 15px;
-  height: 15px;
-}
-
 .code__header .code__copy {
   position: static;
-}
-
-.code--terminal .code__title {
-  color: var(--code-faint);
 }
 
 /* A collapsed block shows its first lines, and the top of the next one fading out above the button
