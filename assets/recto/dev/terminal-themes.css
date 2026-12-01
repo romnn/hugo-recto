@@ -1,0 +1,231 @@
+/* Light terminal themes the development picker offers besides recto's own, as Ghostty ships them;
+   written from illumine's terminal theme table, each paired with the dark theme, GitHub Dark High
+   Contrast, and scoped to :root[data-terminal="<name>"]. */
+
+:root[data-terminal="ayu-light"] {
+  --ansi-0: light-dark(#000000, #7a828e);
+  --ansi-1: light-dark(#ea6c6d, #ff9492);
+  --ansi-2: light-dark(#6cbf43, #26cd4d);
+  --ansi-3: light-dark(#eca944, #f0b72f);
+  --ansi-4: light-dark(#3199e1, #71b7ff);
+  --ansi-5: light-dark(#9e75c7, #cb9eff);
+  --ansi-6: light-dark(#46ba94, #39c5cf);
+  --ansi-7: light-dark(#bababa, #d9dee3);
+  --ansi-8: light-dark(#686868, #9ea7b3);
+  --ansi-9: light-dark(#f07171, #ffb1af);
+  --ansi-10: light-dark(#86b300, #4ae168);
+  --ansi-11: light-dark(#f2ae49, #f7c843);
+  --ansi-12: light-dark(#399ee6, #91cbff);
+  --ansi-13: light-dark(#a37acc, #dbb7ff);
+  --ansi-14: light-dark(#4cbf99, #56d4dd);
+  --ansi-15: light-dark(#d1d1d1, #ffffff);
+}
+
+:root[data-terminal="iterm2-solarized-light"] {
+  --ansi-0: light-dark(#073642, #7a828e);
+  --ansi-1: light-dark(#dc322f, #ff9492);
+  --ansi-2: light-dark(#859900, #26cd4d);
+  --ansi-3: light-dark(#b58900, #f0b72f);
+  --ansi-4: light-dark(#268bd2, #71b7ff);
+  --ansi-5: light-dark(#d33682, #cb9eff);
+  --ansi-6: light-dark(#2aa198, #39c5cf);
+  --ansi-7: light-dark(#bbb5a2, #d9dee3);
+  --ansi-8: light-dark(#002b36, #9ea7b3);
+  --ansi-9: light-dark(#cb4b16, #ffb1af);
+  --ansi-10: light-dark(#586e75, #4ae168);
+  --ansi-11: light-dark(#657b83, #f7c843);
+  --ansi-12: light-dark(#839496, #91cbff);
+  --ansi-13: light-dark(#6c71c4, #dbb7ff);
+  --ansi-14: light-dark(#93a1a1, #56d4dd);
+  --ansi-15: light-dark(#fdf6e3, #ffffff);
+}
+
+:root[data-terminal="xcode-light"] {
+  --ansi-0: light-dark(#b4d8fd, #7a828e);
+  --ansi-1: light-dark(#d12f1b, #ff9492);
+  --ansi-2: light-dark(#3e8087, #26cd4d);
+  --ansi-3: light-dark(#78492a, #f0b72f);
+  --ansi-4: light-dark(#0f68a0, #71b7ff);
+  --ansi-5: light-dark(#ad3da4, #cb9eff);
+  --ansi-6: light-dark(#804fb8, #39c5cf);
+  --ansi-7: light-dark(#262626, #d9dee3);
+  --ansi-8: light-dark(#8a99a6, #9ea7b3);
+  --ansi-9: light-dark(#d12f1b, #ffb1af);
+  --ansi-10: light-dark(#23575c, #4ae168);
+  --ansi-11: light-dark(#78492a, #f7c843);
+  --ansi-12: light-dark(#0b4f79, #91cbff);
+  --ansi-13: light-dark(#ad3da4, #dbb7ff);
+  --ansi-14: light-dark(#4b21b0, #56d4dd);
+  --ansi-15: light-dark(#262626, #ffffff);
+}
+
+:root[data-terminal="github-light-high-contrast"] {
+  --ansi-0: light-dark(#0e1116, #7a828e);
+  --ansi-1: light-dark(#a0111f, #ff9492);
+  --ansi-2: light-dark(#024c1a, #26cd4d);
+  --ansi-3: light-dark(#3f2200, #f0b72f);
+  --ansi-4: light-dark(#0349b4, #71b7ff);
+  --ansi-5: light-dark(#622cbc, #cb9eff);
+  --ansi-6: light-dark(#1b7c83, #39c5cf);
+  --ansi-7: light-dark(#66707b, #d9dee3);
+  --ansi-8: light-dark(#4b535d, #9ea7b3);
+  --ansi-9: light-dark(#86061d, #ffb1af);
+  --ansi-10: light-dark(#055d20, #4ae168);
+  --ansi-11: light-dark(#4e2c00, #f7c843);
+  --ansi-12: light-dark(#1168e3, #91cbff);
+  --ansi-13: light-dark(#844ae7, #dbb7ff);
+  --ansi-14: light-dark(#3192aa, #56d4dd);
+  --ansi-15: light-dark(#88929d, #ffffff);
+}
+
+:root[data-terminal="github-light-default"] {
+  --ansi-0: light-dark(#24292f, #7a828e);
+  --ansi-1: light-dark(#cf222e, #ff9492);
+  --ansi-2: light-dark(#116329, #26cd4d);
+  --ansi-3: light-dark(#4d2d00, #f0b72f);
+  --ansi-4: light-dark(#0969da, #71b7ff);
+  --ansi-5: light-dark(#8250df, #cb9eff);
+  --ansi-6: light-dark(#1b7c83, #39c5cf);
+  --ansi-7: light-dark(#6e7781, #d9dee3);
+  --ansi-8: light-dark(#57606a, #9ea7b3);
+  --ansi-9: light-dark(#a40e26, #ffb1af);
+  --ansi-10: light-dark(#1a7f37, #4ae168);
+  --ansi-11: light-dark(#633c01, #f7c843);
+  --ansi-12: light-dark(#218bff, #91cbff);
+  --ansi-13: light-dark(#a475f9, #dbb7ff);
+  --ansi-14: light-dark(#3192aa, #56d4dd);
+  --ansi-15: light-dark(#8c959f, #ffffff);
+}
+
+:root[data-terminal="catppuccin-latte"] {
+  --ansi-0: light-dark(#bcc0cc, #7a828e);
+  --ansi-1: light-dark(#d20f39, #ff9492);
+  --ansi-2: light-dark(#40a02b, #26cd4d);
+  --ansi-3: light-dark(#df8e1d, #f0b72f);
+  --ansi-4: light-dark(#1e66f5, #71b7ff);
+  --ansi-5: light-dark(#ea76cb, #cb9eff);
+  --ansi-6: light-dark(#179299, #39c5cf);
+  --ansi-7: light-dark(#5c5f77, #d9dee3);
+  --ansi-8: light-dark(#acb0be, #9ea7b3);
+  --ansi-9: light-dark(#e7103f, #ffb1af);
+  --ansi-10: light-dark(#46b02f, #4ae168);
+  --ansi-11: light-dark(#e49931, #f7c843);
+  --ansi-12: light-dark(#3878f6, #91cbff);
+  --ansi-13: light-dark(#ef95d7, #dbb7ff);
+  --ansi-14: light-dark(#19a1a8, #56d4dd);
+  --ansi-15: light-dark(#6c6f85, #ffffff);
+}
+
+:root[data-terminal="dayfox"] {
+  --ansi-0: light-dark(#352c24, #7a828e);
+  --ansi-1: light-dark(#a5222f, #ff9492);
+  --ansi-2: light-dark(#396847, #26cd4d);
+  --ansi-3: light-dark(#ac5402, #f0b72f);
+  --ansi-4: light-dark(#2848a9, #71b7ff);
+  --ansi-5: light-dark(#6e33ce, #cb9eff);
+  --ansi-6: light-dark(#287980, #39c5cf);
+  --ansi-7: light-dark(#bfb6ae, #d9dee3);
+  --ansi-8: light-dark(#534c45, #9ea7b3);
+  --ansi-9: light-dark(#b3434e, #ffb1af);
+  --ansi-10: light-dark(#577f63, #4ae168);
+  --ansi-11: light-dark(#b86e28, #f7c843);
+  --ansi-12: light-dark(#4863b6, #91cbff);
+  --ansi-13: light-dark(#8452d5, #dbb7ff);
+  --ansi-14: light-dark(#488d93, #56d4dd);
+  --ansi-15: light-dark(#f4ece6, #ffffff);
+}
+
+:root[data-terminal="tokyonight-day"] {
+  --ansi-0: light-dark(#e9e9ed, #7a828e);
+  --ansi-1: light-dark(#f52a65, #ff9492);
+  --ansi-2: light-dark(#587539, #26cd4d);
+  --ansi-3: light-dark(#8c6c3e, #f0b72f);
+  --ansi-4: light-dark(#2e7de9, #71b7ff);
+  --ansi-5: light-dark(#9854f1, #cb9eff);
+  --ansi-6: light-dark(#007197, #39c5cf);
+  --ansi-7: light-dark(#6172b0, #d9dee3);
+  --ansi-8: light-dark(#a1a6c5, #9ea7b3);
+  --ansi-9: light-dark(#f52a65, #ffb1af);
+  --ansi-10: light-dark(#587539, #4ae168);
+  --ansi-11: light-dark(#8c6c3e, #f7c843);
+  --ansi-12: light-dark(#2e7de9, #91cbff);
+  --ansi-13: light-dark(#9854f1, #dbb7ff);
+  --ansi-14: light-dark(#007197, #56d4dd);
+  --ansi-15: light-dark(#3760bf, #ffffff);
+}
+
+:root[data-terminal="atom-one-light"] {
+  --ansi-0: light-dark(#000000, #7a828e);
+  --ansi-1: light-dark(#de3e35, #ff9492);
+  --ansi-2: light-dark(#3f953a, #26cd4d);
+  --ansi-3: light-dark(#d2b67c, #f0b72f);
+  --ansi-4: light-dark(#2f5af3, #71b7ff);
+  --ansi-5: light-dark(#950095, #cb9eff);
+  --ansi-6: light-dark(#3f953a, #39c5cf);
+  --ansi-7: light-dark(#bbbbbb, #d9dee3);
+  --ansi-8: light-dark(#000000, #9ea7b3);
+  --ansi-9: light-dark(#de3e35, #ffb1af);
+  --ansi-10: light-dark(#3f953a, #4ae168);
+  --ansi-11: light-dark(#d2b67c, #f7c843);
+  --ansi-12: light-dark(#2f5af3, #91cbff);
+  --ansi-13: light-dark(#a00095, #dbb7ff);
+  --ansi-14: light-dark(#3f953a, #56d4dd);
+  --ansi-15: light-dark(#ffffff, #ffffff);
+}
+
+:root[data-terminal="rose-pine-dawn"] {
+  --ansi-0: light-dark(#f2e9e1, #7a828e);
+  --ansi-1: light-dark(#b4637a, #ff9492);
+  --ansi-2: light-dark(#286983, #26cd4d);
+  --ansi-3: light-dark(#ea9d34, #f0b72f);
+  --ansi-4: light-dark(#56949f, #71b7ff);
+  --ansi-5: light-dark(#907aa9, #cb9eff);
+  --ansi-6: light-dark(#d7827e, #39c5cf);
+  --ansi-7: light-dark(#575279, #d9dee3);
+  --ansi-8: light-dark(#9893a5, #9ea7b3);
+  --ansi-9: light-dark(#b4637a, #ffb1af);
+  --ansi-10: light-dark(#286983, #4ae168);
+  --ansi-11: light-dark(#ea9d34, #f7c843);
+  --ansi-12: light-dark(#56949f, #91cbff);
+  --ansi-13: light-dark(#907aa9, #dbb7ff);
+  --ansi-14: light-dark(#d7827e, #56d4dd);
+  --ansi-15: light-dark(#575279, #ffffff);
+}
+
+:root[data-terminal="alabaster"] {
+  --ansi-0: light-dark(#000000, #7a828e);
+  --ansi-1: light-dark(#aa3731, #ff9492);
+  --ansi-2: light-dark(#448c27, #26cd4d);
+  --ansi-3: light-dark(#cb9000, #f0b72f);
+  --ansi-4: light-dark(#325cc0, #71b7ff);
+  --ansi-5: light-dark(#7a3e9d, #cb9eff);
+  --ansi-6: light-dark(#0083b2, #39c5cf);
+  --ansi-7: light-dark(#b7b7b7, #d9dee3);
+  --ansi-8: light-dark(#777777, #9ea7b3);
+  --ansi-9: light-dark(#f05050, #ffb1af);
+  --ansi-10: light-dark(#60cb00, #4ae168);
+  --ansi-11: light-dark(#f2af50, #f7c843);
+  --ansi-12: light-dark(#007acc, #91cbff);
+  --ansi-13: light-dark(#e64ce6, #dbb7ff);
+  --ansi-14: light-dark(#00aacb, #56d4dd);
+  --ansi-15: light-dark(#f7f7f7, #ffffff);
+}
+
+:root[data-terminal="everforest-light-med"] {
+  --ansi-0: light-dark(#7a8478, #7a828e);
+  --ansi-1: light-dark(#e67e80, #ff9492);
+  --ansi-2: light-dark(#9ab373, #26cd4d);
+  --ansi-3: light-dark(#c1a266, #f0b72f);
+  --ansi-4: light-dark(#7fbbb3, #71b7ff);
+  --ansi-5: light-dark(#d699b6, #cb9eff);
+  --ansi-6: light-dark(#83c092, #39c5cf);
+  --ansi-7: light-dark(#b2af9f, #d9dee3);
+  --ansi-8: light-dark(#a6b0a0, #9ea7b3);
+  --ansi-9: light-dark(#f85552, #ffb1af);
+  --ansi-10: light-dark(#8da101, #4ae168);
+  --ansi-11: light-dark(#dfa000, #f7c843);
+  --ansi-12: light-dark(#3a94c5, #91cbff);
+  --ansi-13: light-dark(#df69ba, #dbb7ff);
+  --ansi-14: light-dark(#35a77c, #56d4dd);
+  --ansi-15: light-dark(#fffbef, #ffffff);
+}

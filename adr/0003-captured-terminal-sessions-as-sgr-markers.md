@@ -1,6 +1,6 @@
 # 3. Captured terminal sessions as SGR markers
 
-**Status:** accepted · **Date:** 2026-12-01
+**Status:** accepted; its terminal colors superseded by [ADR 4](0004-ayu-light-and-github-dark-high-contrast-for-terminals.md) · **Date:** 2026-12-01
 
 ## Context
 
