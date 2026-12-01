@@ -14,3 +14,5 @@
   "close" `<path d="M6 6l12 12M18 6 6 18"/>`
 -}}
 <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ index $paths . | safeHTML }}</svg>
+{{- /* Nothing follows the icon, not even the file's last newline, which would print as a space between a link's arrow and
+       the comma after the link. */ -}}

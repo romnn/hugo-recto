@@ -142,7 +142,15 @@ kbd {
   flex: none;
 }
 
-/* An arrow after a link that leaves the site, sized to the link's text. */
+/* An arrow after a link that leaves the site, sized to the link's text.
+   It stays on the line of the link's last word: a word joiner before it allows no break there, and
+   the arrow's span keeps browsers from breaking before the icon all the same.
+   The joiner cannot be selected, so a copy of the link's text does not carry it. */
+.external__arrow {
+  white-space: nowrap;
+  user-select: none;
+}
+
 a.external .icon {
   width: 0.7em;
   height: 0.7em;

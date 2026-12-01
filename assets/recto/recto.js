@@ -419,8 +419,10 @@ if (dialog) {
   // Splits a page's text into its lead, the text before its first heading, and its sections, each
   // from a heading with an id at the top level of the text to the next one; nested content, such as
   // tabs, stays with the section that holds it.
+  // The arrow of a link that leaves the site is left out as well: its word joiner would count as a
+  // letter and make the link's last word another word.
   const split = (root) => {
-    root.querySelectorAll(CONTROLS).forEach((element) => element.remove());
+    root.querySelectorAll(`${CONTROLS}, .external__arrow`).forEach((element) => element.remove());
     let part = { id: "", level: 1, heading: null, blocks: [] };
     const parts = [part];
     for (const block of [...root.children]) {
