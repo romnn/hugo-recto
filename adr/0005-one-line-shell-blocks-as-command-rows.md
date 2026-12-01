@@ -1,6 +1,6 @@
 # 5. One-line shell blocks as command rows
 
-**Status:** accepted · **Date:** 2026-12-01
+**Status:** accepted; its wrapping of a long command superseded by [ADR 9](0009-shell-sessions-scroll-like-other-code.md) · **Date:** 2026-12-01
 
 ## Context
 
