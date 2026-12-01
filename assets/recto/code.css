@@ -317,3 +317,10 @@ The copyright/license for each individual theme belongs to the author of that th
   --ansi-3: light-dark(#cb9000, #f0b72f);
   --ansi-11: light-dark(#e99816, #f7c843);
 }
+
+/* recto raises Carbonfox's code background to a tone of the page's own blue-gray, so a dark code
+   block stands off the page as a light one does, at 1.10:1 (ADR 7). Add this block back after
+   regenerating the file. */
+:root {
+  --code-background: light-dark(#f4f4f4, #1f2228);
+}
