@@ -1,6 +1,6 @@
 # 6. Shell sessions and commands wrap like a terminal
 
-**Status:** accepted · **Date:** 2026-12-01
+**Status:** accepted; where a line breaks superseded by [ADR 8](0008-wrapped-shell-lines-break-between-tokens.md) · **Date:** 2026-12-01
 
 ## Context
 

@@ -66,6 +66,35 @@ function sessionCommands(session) {
   return commands.join("\n");
 }
 
+// A wrapping shell line breaks between its tokens: each run without spaces, such as a flag or a
+// path, goes into a `.token`, which moves to the next row whole (see `.code--wrap .token`).
+// illumine has already split the code into highlighted spans, and a run can start or end inside
+// one, so each run is cut out as a range, which splits such a span at the run's ends. The runs are
+// taken from the last, so cutting one leaves the positions of those before it where they were.
+for (const code of document.querySelectorAll(".code--wrap code")) {
+  const nodes = [];
+  let text = "";
+  for (const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT); walker.nextNode(); ) {
+    nodes.push({ node: walker.currentNode, start: text.length });
+    text += walker.currentNode.data;
+  }
+  // The text node and offset of a position in `text`; an end lies in the node of the character
+  // before it.
+  const point = (index, end) => {
+    const { node, start } = nodes.findLast((n) => (end ? n.start < index : n.start <= index));
+    return [node, index - start];
+  };
+  for (const run of [...text.matchAll(/\S+/g)].reverse()) {
+    const range = document.createRange();
+    range.setStart(...point(run.index, false));
+    range.setEnd(...point(run.index + run[0].length, true));
+    const token = document.createElement("span");
+    token.className = "token";
+    token.append(range.extractContents());
+    range.insertNode(token);
+  }
+}
+
 // Copy buttons: a code block copies its code, all of it even while collapsed, a shell session only
 // its commands, unless it has none, and any other button copies its `data-copy` text.
 for (const button of document.querySelectorAll(".code__copy, [data-copy]")) {

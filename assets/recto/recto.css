@@ -864,11 +864,22 @@ a.external .icon {
    further rows hang eight characters in, deeper than output usually indents its own lines, such as
    Cargo's right-aligned `   Compiling` and `    Finished`, so they read as the rest of their line.
    A block with marked lines or a gutter keeps one row per line, so its marks and numbers stay on
-   their lines. */
-:is(.code[data-lang="console"], .code--command):not(.code--marked, .code--gutter) .code__body {
+   their lines; the render hook leaves `code--wrap` off it. */
+.code--wrap .code__body {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   text-indent: 8ch hanging each-line;
+}
+
+/* A line breaks between its tokens, as prose does (see `.prose .token`): recto.js wraps each run
+   without spaces, such as a flag or a path, in `.token`, an inline block that moves to the next row
+   whole rather than breaking at a hyphen or slash, and breaks only when it is longer than a row.
+   A further row starts 8ch in, so a token is never wider than that row, and its own further rows
+   start where it does. */
+.code--wrap .token {
+  display: inline-block;
+  max-width: calc(100% - 8ch);
+  text-indent: 0;
 }
 
 .code .code__lines {
