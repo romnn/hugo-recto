@@ -6,6 +6,11 @@
 {{- $fenced := partial "recto/terminal.html" (dict "name" $name "position" .Position) }}
 {{- $block := .Page.RenderString (dict "display" "block") $fenced }}
 {{- $block = replaceRE `\x1b\[([0-9;:]*)m` `<span data-sgr="$1"></span>` $block }}
+{{- /* Hugo indents every line of a shortcode's output as far as the shortcode, as in a list item, which would shift
+       the session's lines; their line breaks are written as character references, which it leaves alone. */}}
+{{- range findRE `(?s)<pre.*?</pre>` $block }}
+  {{- $block = replace $block . (replace . "\n" "&#10;") }}
+{{- end }}
 {{- if strings.Contains $block "\x1b" }}
   {{- errorf "recto: terminal %q: assets/terminals/%s.ansi holds an escape sequence other than a color or style, such as a cursor movement or an erase; take it out in the capture script: %s" $name $name .Position }}
 {{- end }}

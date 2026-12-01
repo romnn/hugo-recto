@@ -28,6 +28,7 @@ Converting captures to HTML before the build, as some sites did with terminal-to
 - A capture may hold SGR sequences only: one with any other escape sequence, such as the erase `ESC [K` that gcc writes even through a pipe, fails the build until the capture script takes it out.
 - A site changes one terminal color with one line of CSS, such as `:root { --ansi-240: light-dark(#d0d7de, #484f58); }`, or the whole pair by writing its own `code.css` with `illumine css <light> <dark> --terminal light=<name> --terminal dark=<name>`.
 - Without illumine, as in a plain `hugo server` preview, a session shows its text without colors.
+- Hugo reads shortcode syntax in a capture, such as output that prints `{{< name >}}`, as a shortcode; such output belongs in a hand-written block.
 
 ## References
 

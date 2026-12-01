@@ -53,14 +53,15 @@ function showCopied(element) {
 }
 
 // The commands of a shell session, without their `$ ` prompts: each line that starts with one, and
-// each line after a command line that ends in `\`; empty when there are none.
+// each line after a command line that ends in an unescaped `\`, as illumine reads them; empty when
+// there are none.
 function sessionCommands(session) {
   const commands = [];
   let continued = false;
   for (const line of session.split("\n")) {
     if (!continued && !line.startsWith("$ ")) continue;
     commands.push(continued ? line : line.slice(2));
-    continued = line.endsWith("\\");
+    continued = line.match(/\\*$/)[0].length % 2 === 1;
   }
   return commands.join("\n");
 }
