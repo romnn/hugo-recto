@@ -71,6 +71,8 @@ function sessionCommands(session) {
 // illumine has already split the code into highlighted spans, and a run can start or end inside
 // one, so each run is cut out as a range, which splits such a span at the run's ends. The runs are
 // taken from the last, so cutting one leaves the positions of those before it where they were.
+// One range serves every run: the browser updates each live range on every change to the page.
+const tokenRange = document.createRange();
 for (const code of document.querySelectorAll(".code--wrap code")) {
   const nodes = [];
   let text = "";
@@ -78,20 +80,19 @@ for (const code of document.querySelectorAll(".code--wrap code")) {
     nodes.push({ node: walker.currentNode, start: text.length });
     text += walker.currentNode.data;
   }
-  // The text node and offset of a position in `text`; an end lies in the node of the character
-  // before it.
-  const point = (index, end) => {
-    const { node, start } = nodes.findLast((n) => (end ? n.start < index : n.start <= index));
-    return [node, index - start];
-  };
+  // `i` walks back through the text nodes along with the runs: a run ends in the node of its last
+  // character and starts in the node of its first.
+  let i = nodes.length - 1;
   for (const run of [...text.matchAll(/\S+/g)].reverse()) {
-    const range = document.createRange();
-    range.setStart(...point(run.index, false));
-    range.setEnd(...point(run.index + run[0].length, true));
+    const end = run.index + run[0].length;
+    while (nodes[i].start >= end) i--;
+    tokenRange.setEnd(nodes[i].node, end - nodes[i].start);
+    while (nodes[i].start > run.index) i--;
+    tokenRange.setStart(nodes[i].node, run.index - nodes[i].start);
     const token = document.createElement("span");
     token.className = "token";
-    token.append(range.extractContents());
-    range.insertNode(token);
+    token.append(tokenRange.extractContents());
+    tokenRange.insertNode(token);
   }
 }
 
