@@ -1006,7 +1006,9 @@ a.external .icon {
   min-width: 0;
 }
 
-.code--command .code__body {
+/* Both the code and a gutter of change signs beside it take the row's padding, so a sign stays on
+   the command's line. */
+.code--command pre {
   padding-block: 0.6rem;
 }
 
