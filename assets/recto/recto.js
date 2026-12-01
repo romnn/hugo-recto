@@ -52,11 +52,27 @@ function showCopied(element) {
   setTimeout(() => element.classList.remove("is-copied"), 1600);
 }
 
-// Copy buttons: a code block copies its code, all of it even while collapsed, and any other button
-// copies its `data-copy` text.
+// The commands of a shell session, without their `$ ` prompts: each line that starts with one, and
+// each line after a command line that ends in `\`; empty when there are none.
+function sessionCommands(session) {
+  const commands = [];
+  let continued = false;
+  for (const line of session.split("\n").map((line) => line.replace(/\r$/, ""))) {
+    if (!continued && !line.startsWith("$ ")) continue;
+    commands.push(continued ? line : line.slice(2));
+    continued = line.endsWith("\\");
+  }
+  return commands.join("\n");
+}
+
+// Copy buttons: a code block copies its code, all of it even while collapsed, a shell session only
+// its commands, unless it has none, and any other button copies its `data-copy` text.
 for (const button of document.querySelectorAll(".code__copy, [data-copy]")) {
   button.addEventListener("click", async () => {
-    const text = button.dataset.copy ?? button.closest(".code")?.querySelector(".code__body")?.textContent ?? "";
+    const block = button.closest(".code");
+    const code = block?.querySelector(".code__body")?.textContent ?? "";
+    const text =
+      button.dataset.copy ?? ((block?.dataset.lang === "console" && sessionCommands(code)) || code);
     try {
       await navigator.clipboard.writeText(text);
     } catch {

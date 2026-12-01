@@ -1,7 +1,9 @@
-/*! Code colors of Carbon Light and Carbonfox, from illumine's palettes; written by
-   `illumine css carbon-light carbonfox`.
+/*! Code colors of Carbon Light and Carbonfox, from illumine's palettes, and terminal
+   colors of GitHub Light High Contrast and GitHub Dark High Contrast, from Ghostty's themes; written by
+   `illumine css carbon-light carbonfox --terminal light="GitHub Light High Contrast" --terminal dark="GitHub Dark High Contrast"`.
    Carbon Light: IBM Carbon Design System, @carbon/colors (Apache-2.0, Copyright IBM Corp. 2015, 2026).
    Carbonfox: nightfox.nvim by EdenEast, lua/nightfox/palette/carbonfox.lua (MIT, Copyright (c) 2021 James Simpson).
+   GitHub Light High Contrast and GitHub Dark High Contrast: Ghostty's theme collection, iTerm2-Color-Schemes at release-20261116-150709-494b809 (MIT, Copyright (c) 2011 to Present Mark Badolato).
 
 Copyright IBM Corp. 2015, 2026
 
@@ -229,11 +231,53 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+MIT License
+
+Copyright (c) 2011 to Present Mark Badolato
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+This license covers the iTerm-Color-Schemes repository collection of themes. 
+
+The copyright/license for each individual theme belongs to the author of that theme.
+
 */
 :root {
   --code-background: light-dark(#f4f4f4, #161616);
   --code-text: light-dark(#161616, #f2f4f8);
   --code-faint: light-dark(#8d8d8d, #7b7c7e);
+  --ansi-0: light-dark(#0e1116, #7a828e);
+  --ansi-1: light-dark(#a0111f, #ff9492);
+  --ansi-2: light-dark(#024c1a, #26cd4d);
+  --ansi-3: light-dark(#3f2200, #f0b72f);
+  --ansi-4: light-dark(#0349b4, #71b7ff);
+  --ansi-5: light-dark(#622cbc, #cb9eff);
+  --ansi-6: light-dark(#1b7c83, #39c5cf);
+  --ansi-7: light-dark(#66707b, #d9dee3);
+  --ansi-8: light-dark(#4b535d, #9ea7b3);
+  --ansi-9: light-dark(#86061d, #ffb1af);
+  --ansi-10: light-dark(#055d20, #4ae168);
+  --ansi-11: light-dark(#4e2c00, #f7c843);
+  --ansi-12: light-dark(#1168e3, #91cbff);
+  --ansi-13: light-dark(#844ae7, #dbb7ff);
+  --ansi-14: light-dark(#3192aa, #56d4dd);
+  --ansi-15: light-dark(#88929d, #ffffff);
 }
 
 .hl-keyword { color: light-dark(#8a3ffc, #be95ff); }
@@ -259,3 +303,7 @@ SOFTWARE.
 .hl-quote { color: light-dark(#0043ce, #78a9ff); }
 .hl-inserted { color: light-dark(#198038, #25be6a); }
 .hl-deleted { color: light-dark(#da1e28, #ee5396); }
+.hl-ansi-bold { font-weight: bold; }
+.hl-ansi-dim { opacity: 0.7; }
+.hl-ansi-italic { font-style: italic; }
+.hl-ansi-underline { text-decoration: underline; }

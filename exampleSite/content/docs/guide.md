@@ -39,4 +39,19 @@ fn main() {
 }
 ```
 
+## Terminal sessions
+
+A captured session keeps the colors its command printed:
+
+{{< terminal "bump" >}}
+
+A hand-written session is a `console` block:
+
+```console
+$ cargo install --locked \
+    example
+$ example --version
+example 1.0.0
+```
+
 See [the Hugo documentation](https://gohugo.io/documentation/) for more.

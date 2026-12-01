@@ -1,0 +1,12 @@
+{{- /* A captured terminal session, as in {{< terminal "check" >}}: `assets/terminals/check.ansi`, which holds `$ command`
+       lines and the output each printed with its color forced, shown as a `console` code block.
+       Its SGR escape sequences become empty `<span data-sgr="…">` markers, so no escape byte reaches the page, its feeds or
+       its search index, and illumine styles the output by them; any other escape sequence fails the build. */ -}}
+{{- $name := .Get 0 }}
+{{- $fenced := partial "recto/terminal.html" (dict "name" $name "position" .Position) }}
+{{- $block := .Page.RenderString (dict "display" "block") $fenced }}
+{{- $block = replaceRE `\x1b\[([0-9;:]*)m` `<span data-sgr="$1"></span>` $block }}
+{{- if strings.Contains $block "\x1b" }}
+  {{- errorf "recto: terminal %q: assets/terminals/%s.ansi holds an escape sequence other than a color or style, such as a cursor movement; capture it through a pipe: %s" $name $name .Position }}
+{{- end }}
+{{- $block | safeHTML }}
