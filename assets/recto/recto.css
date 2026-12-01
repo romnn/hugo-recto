@@ -172,7 +172,8 @@ a.external .icon {
   cursor: pointer;
 }
 
-.icon-button:hover {
+/* A copied button keeps the copied color under the pointer, where it is right after the click. */
+.icon-button:not(.is-copied):hover {
   color: var(--body-color);
 }
 
@@ -996,6 +997,9 @@ a.external .icon {
 
 .code__copy:hover {
   background: color-mix(in oklab, var(--code-text) 9%, transparent);
+}
+
+.code__copy:not(.is-copied):hover {
   color: var(--code-text);
 }
 
@@ -1015,8 +1019,7 @@ a.external .icon {
   display: block;
 }
 
-.is-copied,
-.code__copy.is-copied:hover {
+.is-copied {
   color: var(--accent);
 }
 
@@ -1211,7 +1214,15 @@ a.external .icon {
 
 .page-tools__copy:hover {
   border-color: var(--faint);
+}
+
+.page-tools__copy:not(.is-copied):hover {
   color: var(--body-color);
+}
+
+/* Its own color above comes after the shared `.is-copied`, so it says it again. */
+.page-tools__copy.is-copied {
+  color: var(--accent);
 }
 
 .page-tools__copy .icon {
