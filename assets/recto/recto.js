@@ -413,9 +413,9 @@ if (dialog) {
   let previewed = null;
   let selected = -1;
 
-  // Controls, line numbers and text for assistive technology are left out of what the search
-  // matches and shows.
-  const CONTROLS = "button, .anchor, .code__lines, .visually-hidden, [role='tablist']";
+  // Controls, line numbers, text for assistive technology and "On this page" are left out of what
+  // the search matches and shows.
+  const CONTROLS = "button, .anchor, .code__lines, .visually-hidden, [role='tablist'], .toc-inline";
   // Splits a page's text into its lead, the text before its first heading, and its sections, each
   // from a heading with an id at the top level of the text to the next one; nested content, such as
   // tabs, stays with the section that holds it.
