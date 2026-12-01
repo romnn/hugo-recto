@@ -732,7 +732,7 @@ a.external .icon {
 }
 
 /* Inline code with spaces breaks only at its spaces: `recto/content.html` wraps each of its words in
-   `.word`, or in `.token` when it is too long to be sure to fit a line. */
+   `.word`, unless it is too long to be sure to fit a line. */
 .prose :where(.word) {
   white-space: nowrap;
 }

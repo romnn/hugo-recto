@@ -7,12 +7,13 @@
 {{- $content := replaceRE $token `<span class="token">$1$2$3</span>` .Content }}
 {{- /* Inline code with spaces, such as a flag and its value, breaks only at its spaces: each word is a
        `<span class="word">` that does not wrap, so punctuation touching the code stays with its first or last word as
-       it does in text. A word of more than 30 characters, which may not fit a phone's line, is a token instead, which
-       wraps when it is longer than a line. */ -}}
-{{- range findRE `<code>[^<]*\s[^<]*</code>` $content }}
+       it does in text. A word of more than 24 characters may not fit a phone's line, so it is left to wrap as before.
+       The match leaves out an indented code block, a bare `<pre><code>` whose text ends in a newline; Goldmark turns
+       the line endings inside inline code into spaces. */ -}}
+{{- range findRE `<code>[^<\n]* [^<\n]*</code>` $content }}
   {{- $words := slice }}
   {{- range split (strings.TrimSuffix "</code>" (strings.TrimPrefix "<code>" .)) " " }}
-    {{- $words = $words | append (printf `<span class="%s">%s</span>` (cond (gt (len .) 30) "token" "word") .) }}
+    {{- $words = $words | append (cond (gt (len .) 24) . (printf `<span class="word">%s</span>` .)) }}
   {{- end }}
   {{- $content = replace $content . (printf "<code>%s</code>" (delimit $words " ")) }}
 {{- end }}
