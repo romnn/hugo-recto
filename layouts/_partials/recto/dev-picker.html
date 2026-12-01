@@ -1,7 +1,9 @@
-{{- /* A panel for trying other text faces, weights and code themes while developing; baseof.html includes it only under hugo server.
-       The other faces load from Fontsource's CDN and the other code themes from dev/code-themes.css, so a built site never references them. */ -}}
+{{- /* A panel for trying other text faces, weights, code themes and light terminal themes while developing; baseof.html includes it only under hugo server.
+       The other faces load from Fontsource's CDN, the other code themes from dev/code-themes.css and the terminal themes from dev/terminal-themes.css, so a built site never references them. */ -}}
 {{- $themes := resources.Get "recto/dev/code-themes.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $themes.RelPermalink }}">
+{{- $terminals := resources.Get "recto/dev/terminal-themes.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $terminals.RelPermalink }}">
 <div class="font-switcher" style="position:fixed;right:12px;bottom:12px;z-index:100;display:flex;gap:8px;align-items:center;padding:6px 8px;border:1px solid #8888;border-radius:8px;background:Canvas;color:CanvasText;font:12px/1.2 system-ui,sans-serif;box-shadow:0 4px 16px #0003">
   <label>text
     <select data-font="text">
@@ -19,6 +21,23 @@
       <option value="catppuccin">Catppuccin</option>
       <option value="github">GitHub</option>
       <option value="rose-pine">Rosé Pine</option>
+    </select>
+  </label>
+  <label>terminal light
+    <select data-terminal-theme>
+      <option value="">recto (Ayu Light, deeper red and yellow)</option>
+      <option value="ayu-light">Ayu Light</option>
+      <option value="iterm2-solarized-light">iTerm2 Solarized Light</option>
+      <option value="xcode-light">Xcode Light</option>
+      <option value="github-light-high-contrast">GitHub Light High Contrast</option>
+      <option value="github-light-default">GitHub Light Default</option>
+      <option value="catppuccin-latte">Catppuccin Latte</option>
+      <option value="dayfox">Dayfox</option>
+      <option value="tokyonight-day">TokyoNight Day</option>
+      <option value="atom-one-light">Atom One Light</option>
+      <option value="rose-pine-dawn">Rose Pine Dawn</option>
+      <option value="alabaster">Alabaster</option>
+      <option value="everforest-light-med">Everforest Light Med</option>
     </select>
   </label>
   <label>weight
@@ -59,6 +78,13 @@
     code.addEventListener('change', () => {
       localStorage.setItem('recto-code', code.value);
       document.documentElement.dataset.code = code.value;
+    });
+    const terminal = document.querySelector("[data-terminal-theme]");
+    terminal.value = localStorage.getItem('recto-terminal') || '';
+    document.documentElement.dataset.terminal = terminal.value;
+    terminal.addEventListener('change', () => {
+      localStorage.setItem('recto-terminal', terminal.value);
+      document.documentElement.dataset.terminal = terminal.value;
     });
     // Without a stored choice the stylesheet's own --text-weight stays in force.
     const weight = document.querySelector('[data-weight]');
