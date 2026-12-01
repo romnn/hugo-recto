@@ -12,14 +12,14 @@
 {{- $lang := .Type | default "text" }}
 {{- $lines := split .Inner "\n" }}
 {{- $title := .Attributes.title }}
-{{- $terminal := in (slice "sh" "bash" "shell" "console") $lang }}
+{{- /* A shell block without a title is drawn as a terminal; with one, its header names its file like any other
+       block's. */}}
+{{- $terminal := and (in (slice "sh" "bash" "shell" "console") $lang) (not $title) }}
 {{- /* A shell block of one line without a title is a command to run: a row in the code's background with its copy
        button at its end, and without the terminal header, which would be as tall as the command.
        One written with its `$ ` prompt is a session's command line, so it is shown, highlighted and copied as one. */}}
-{{- $command := and $terminal (not $title) (ne .Inner "") (eq (len $lines) 1) }}
+{{- $command := and $terminal (ne .Inner "") (eq (len $lines) 1) }}
 {{- if and $command (hasPrefix .Inner "$ ") }}{{ $lang = "console" }}{{ end }}
-{{- /* A titled shell block's header names its file like any other block's; only an untitled one is drawn as a
-       terminal, with its glyph and a faint "Terminal". */}}
 {{- $header := or $title (and $terminal (not $command)) }}
 
 {{- /* Line numbers mean nothing in a shell session, so the site's default leaves `console` blocks out, and they wrap. */}}
@@ -72,13 +72,13 @@
 <div class="code
   {{- if or $lineNumbers $diff }} code--gutter{{ end }}
   {{- if $bands }} code--marked{{ end }}
-  {{- if and $terminal (not $title) }} code--terminal{{ end }}
+  {{- if $terminal }} code--terminal{{ end }}
   {{- if $command }} code--command{{ end }}
   {{- if $collapsed }} code--collapsed{{ end }}" data-lang="{{ $lang }}"
   {{- if $collapsed }} style="{{ printf "--collapse: %d" $collapse | safeCSS }}"{{ end }}>
   {{- if $header }}
   <div class="code__header">
-    {{- if not $title }}{{ partial "recto/icon.html" "terminal" }}{{ end }}
+    {{- if $terminal }}{{ partial "recto/icon.html" "terminal" }}{{ end }}
     <span class="code__title">{{ $title | default "Terminal" }}</span>
     {{- $copy }}
   </div>
