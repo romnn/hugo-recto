@@ -84,22 +84,9 @@ A captured session keeps the colors its command printed:
 
 {{< terminal "bump" >}}
 
-A long line wraps as a terminal would, and its further lines hang under it:
+A line wider than the block scrolls sideways, as in any other code block, so output keeps the columns it was printed in:
 
-```console
-$ example build --release --target x86_64-unknown-linux-gnu --features "tls compression metrics" --jobs 8
-   Compiling example v1.0.0 (/home/user/my-project)
-warning: the feature `metrics` is deprecated and will be removed in example 2.0; enable `telemetry` instead, which reports the same counters
-    Finished `release` profile [optimized] target(s) in 41.27s
-```
-
-A session with marked lines keeps each line on one row, so the marks stay on their lines:
-
-```console {hl_lines=[3]}
-$ example check --all-targets --message-format short --config ./ci/example.toml
-src/lib.rs:12:5: warning: unused variable `options`, prefix it with an underscore if it is intentionally unused
-src/main.rs:40:9: error: expected `Config`, found `Option<Config>`; use `?` or `.unwrap_or_default()` to get the value
-```
+{{< terminal "summary" >}}
 
 A hand-written session is a `console` block:
 

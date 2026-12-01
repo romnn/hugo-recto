@@ -22,7 +22,7 @@
 {{- if and $command (hasPrefix .Inner "$ ") }}{{ $lang = "console" }}{{ end }}
 {{- $header := or $title (and $terminal (not $command)) }}
 
-{{- /* Line numbers mean nothing in a shell session, so the site's default leaves `console` blocks out, and they wrap. */}}
+{{- /* Line numbers mean nothing in a shell session, so the site's default leaves `console` blocks out. */}}
 {{- $lineNumbers := and (site.Params.recto.lineNumbers | default false) (ne $lang "console") }}
 {{- range $key := slice "linenos" "lineNos" }}
   {{- if isset $.Options $key }}
@@ -65,10 +65,6 @@
   {{- $style = printf "background-image: linear-gradient(%s)" (delimit . ", ") }}
 {{- end }}
 
-{{- /* A shell session, and a command, wraps a line too long for it, as a terminal does, unless the block marks lines
-       or has a gutter, whose marks and numbers are drawn a line height apart and would drift off their lines. */}}
-{{- $wrap := and (or (eq $lang "console") $command) (not $bands) (not (or $lineNumbers $diff)) }}
-
 {{- $collapse := int (.Attributes.collapse | default 0) }}
 {{- $collapsed := and (gt $collapse 0) (gt (len $lines) $collapse) }}
 {{- $copy := printf `<button type="button" class="icon-button code__copy" aria-label="Copy code">%s%s</button>` (partial "recto/icon.html" "copy") (partial "recto/icon.html" "check") | safeHTML }}
@@ -78,7 +74,6 @@
   {{- if $bands }} code--marked{{ end }}
   {{- if $terminal }} code--terminal{{ end }}
   {{- if $command }} code--command{{ end }}
-  {{- if $wrap }} code--wrap{{ end }}
   {{- if $collapsed }} code--collapsed{{ end }}" data-lang="{{ $lang }}"
   {{- if $collapsed }} style="{{ printf "--collapse: %d" $collapse | safeCSS }}"{{ end }}>
   {{- if $header }}

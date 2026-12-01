@@ -1,6 +1,6 @@
 # 8. Wrapped shell lines break between tokens
 
-**Status:** accepted · **Date:** 2026-12-01 · supersedes where a line breaks in
+**Status:** superseded by [ADR 9](0009-shell-sessions-scroll-like-other-code.md) · **Date:** 2026-12-01 · supersedes where a line breaks in
 [ADR 6](0006-shell-sessions-and-commands-wrap-like-a-terminal.md)
 
 ## Context
