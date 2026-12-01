@@ -1001,6 +1001,59 @@ a.external .icon {
   color: var(--accent);
 }
 
+/* A one-line shell command is a row: the command, then its copy button, which always shows, since
+   copying is what the row is for.
+   A command written without its prompt gets one drawn before it, which a copy leaves out. */
+.code--command {
+  display: flex;
+  align-items: flex-start;
+}
+
+.code--command .code__view {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Both the code and a gutter of change signs beside it take the row's padding, so a sign stays on
+   the command's line. */
+.code--command pre {
+  padding-block: 0.6rem;
+}
+
+/* A command too long for the row wraps, so all of it can be read before it is run, and its further
+   rows hang under the command, past its two-character prompt.
+   With marked lines it keeps one row, since the marks are drawn a line height apart. */
+.code--command:not(.code--marked) .code__body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-indent: 2ch hanging;
+}
+
+/* The button sits beside the command's first row, centered on it: half of what the 2.6rem row,
+   0.6rem of padding on each side of a 1.4rem line, leaves around the 1.75rem button. */
+.code--command .code__copy {
+  position: static;
+  flex: none;
+  margin: 0.425rem 0.4rem 0 0;
+  opacity: 1;
+}
+
+/* At rest the row's button is a little stronger than a block's, since it always shows. */
+.code--command .code__copy:not(:hover, .is-copied) {
+  color: color-mix(in oklab, var(--code-text) 55%, var(--code-background));
+}
+
+.code--command:not([data-lang="console"]) code::before {
+  content: "$ ";
+  color: var(--code-faint);
+  user-select: none;
+}
+
+/* A `console` command's own prompt, which illumine marks as punctuation, matches the drawn one. */
+.code--command[data-lang="console"] code > .hl-punctuation:first-child {
+  color: var(--code-faint);
+}
+
 /* Tabs of interchangeable examples; without script, and in print, every panel shows under its
    label instead. */
 .tabs {
