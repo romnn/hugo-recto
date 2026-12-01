@@ -66,6 +66,37 @@ function sessionCommands(session) {
   return commands.join("\n");
 }
 
+// A wrapping shell line breaks between its tokens: each run without spaces, such as a flag or a
+// path, goes into a `.token`, which moves to the next row whole (see `.code--wrap .token`); a
+// no-break space is part of a run, as it is to the browser.
+// illumine has already split the code into highlighted spans, and a run can start or end inside
+// one, so each run is cut out as a range, which splits such a span at the run's ends. The runs are
+// taken from the last, so cutting one leaves the positions of those before it where they were.
+// One range serves every run: the browser updates each live range on every change to the page.
+const tokenRange = document.createRange();
+for (const code of document.querySelectorAll(".code--wrap code")) {
+  const nodes = [];
+  let text = "";
+  for (const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT); walker.nextNode(); ) {
+    nodes.push({ node: walker.currentNode, start: text.length });
+    text += walker.currentNode.data;
+  }
+  // `i` walks back through the text nodes along with the runs: a run ends in the node of its last
+  // character and starts in the node of its first.
+  let i = nodes.length - 1;
+  for (const run of [...text.matchAll(/[^ \t\n]+/g)].reverse()) {
+    const end = run.index + run[0].length;
+    while (nodes[i].start >= end) i--;
+    tokenRange.setEnd(nodes[i].node, end - nodes[i].start);
+    while (nodes[i].start > run.index) i--;
+    tokenRange.setStart(nodes[i].node, run.index - nodes[i].start);
+    const token = document.createElement("span");
+    token.className = "token";
+    token.append(tokenRange.extractContents());
+    tokenRange.insertNode(token);
+  }
+}
+
 // Copy buttons: a code block copies its code, all of it even while collapsed, a shell session only
 // its commands, unless it has none, and any other button copies its `data-copy` text.
 for (const button of document.querySelectorAll(".code__copy, [data-copy]")) {
