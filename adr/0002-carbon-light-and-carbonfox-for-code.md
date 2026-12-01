@@ -1,6 +1,6 @@
 # 2. Carbon Light and Carbonfox for code
 
-**Status:** accepted · **Date:** 2026-11-29
+**Status:** accepted; its dark code background superseded by [ADR 7](0007-a-raised-dark-code-background.md) · **Date:** 2026-11-29
 
 ## Context
 
