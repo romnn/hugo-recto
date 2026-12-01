@@ -1043,6 +1043,25 @@ a.external .icon {
   padding-block: 0.6rem;
 }
 
+/* A command wider than the row fades out over the code's 1.1rem end padding, so it reads as going
+   on past the copy button rather than hidden under it; scrolled to its end, it stops before the
+   fade. A command that fits never reaches the padding, so the fade is drawn on every row. It is
+   drawn over the code rather than masking it, since a mask would also hide the focus ring of the
+   scrolling code. */
+.code--command .code__view {
+  position: relative;
+}
+
+.code--command .code__view::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 1.1rem;
+  background: linear-gradient(to right, transparent, var(--code-background));
+  pointer-events: none;
+}
+
 /* The button sits beside the command's line, centered on it: half of what the 2.6rem row,
    0.6rem of padding on each side of a 1.4rem line, leaves around the 1.75rem button. */
 .code--command .code__copy {
