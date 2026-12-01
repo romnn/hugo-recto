@@ -80,7 +80,8 @@ fn main() {
 
 ## Terminal sessions
 
-A captured session keeps the colors its command printed:
+A captured session keeps the colors its command printed, in illumine's `default` terminal theme.
+[ghost-shot](https://github.com/romnn/ghost-shot) has the same `default`, so a README screenshot it renders in that theme matches the site's sessions:
 
 {{< terminal "bump" >}}
 
