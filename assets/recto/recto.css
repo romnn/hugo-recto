@@ -233,8 +233,10 @@ a.external .icon {
   padding: 1.25rem 0.85rem 1.25rem 1rem;
 }
 
+/* The theme switch sits beside the site's title, or under it when the title needs the whole row. */
 .sidebar__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -244,7 +246,9 @@ a.external .icon {
 .brand {
   min-width: 0;
   color: var(--body-color);
-  font-size: 1.15rem;
+  /* Small enough to keep a 26-character name such as `cargo-feature-combinations` on one row, even
+     beside the scrollbar of a long menu. */
+  font-size: 1rem;
   font-weight: 650;
   overflow-wrap: anywhere;
   letter-spacing: -0.015em;
@@ -2059,7 +2063,6 @@ html:has(.search[open]) {
 
   .topbar .brand {
     flex: 1;
-    font-size: 1rem;
   }
 
   .sidebar {
