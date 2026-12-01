@@ -191,16 +191,14 @@ a.external .icon {
   top: 1rem;
 }
 
-/* Page frame: menu, page, and the table of contents, as in hugo-book. */
+/* Page frame: menu, page, and the table of contents, as in hugo-book.
+   A page without a table of contents keeps its column empty, so the text starts at the same place
+   on every page and nothing shifts when a reader moves between them. */
 .shell {
   display: grid;
   grid-template-columns: var(--menu-width) minmax(0, 1fr) var(--toc-width);
   max-width: var(--layout-max-width);
   margin: 0 auto;
-}
-
-.shell--wide {
-  grid-template-columns: var(--menu-width) minmax(0, 1fr);
 }
 
 .main {
@@ -1288,9 +1286,9 @@ a.external .icon {
   text-align: right;
 }
 
-/* Landing page */
+/* Landing page, in the same column as every other page. */
 .landing {
-  max-width: 54rem;
+  max-width: var(--content-max-width);
   margin: 0 auto;
 }
 
@@ -2007,8 +2005,7 @@ html:has(.search[open]) {
 }
 
 @media (max-width: 56rem) {
-  .shell,
-  .shell--wide {
+  .shell {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -2092,8 +2089,7 @@ html:has(.search[open]) {
     display: none !important;
   }
 
-  .shell,
-  .shell--wide {
+  .shell {
     display: block;
   }
 

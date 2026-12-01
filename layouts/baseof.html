@@ -13,7 +13,7 @@
     <button type="button" class="icon-button" data-search-open aria-label="Search">{{ partial "recto/icon.html" "search" }}</button>
   </header>
   <label for="recto-menu" class="menu-scrim" aria-hidden="true"></label>
-  <div class="shell{{ if not (partial "recto/has-toc.html" .) }} shell--wide{{ end }}">
+  <div class="shell">
     <aside class="sidebar">
       {{- partial "recto/sidebar.html" . }}
     </aside>
