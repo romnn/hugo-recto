@@ -1,0 +1,20 @@
+{{- /* Markdown text with every inline image given the absolute address of what the page shows: the page's or the site's
+       resource of that name, as Hugo's own image hook finds it, with the address's query and fragment, or else the
+       address resolved against the page's.
+       It takes the page and the text, which may span lines, so an image whose description wraps is found too. */ -}}
+{{- $page := .page }}
+{{- $text := .text }}
+{{- $base := urls.Parse $page.Permalink }}
+{{- range findRESubmatch `!\[[^\]]*\]\(<?([^)\s>]+)` $text }}
+  {{- $url := urls.Parse (index . 1) }}
+  {{- $absolute := ($base.ResolveReference $url).String }}
+  {{- if and (not $url.IsAbs) $url.Path }}
+    {{- with or ($page.Resources.Get (strings.TrimPrefix "./" $url.Path)) (resources.Get $url.Path) }}
+      {{- $absolute = .Permalink }}
+      {{- with $url.RawQuery }}{{ $absolute = printf "%s?%s" $absolute . }}{{ end }}
+      {{- with $url.Fragment }}{{ $absolute = printf "%s#%s" $absolute . }}{{ end }}
+    {{- end }}
+  {{- end }}
+  {{- $text = replace $text (index . 0) (printf "%s%s" (strings.TrimSuffix (index . 1) (index . 0)) $absolute) }}
+{{- end }}
+{{- return $text }}

@@ -1,9 +1,37 @@
 {{- /* The Markdown copy of a page, for "Copy page", readers that prefer the source, and llms.txt.
        It is the page's own Markdown with the shortcodes expanded by their Markdown variants.
-       A copy is read away from the site, so its links must be absolute: the content links with `ref`, and the links
-       written here use permalinks.
+       A copy is read away from the site, so its links must be absolute: the content links with `ref`, the links written
+       here use permalinks, and images are made absolute below.
        The title becomes the heading unless the text starts with one of its own, and the home page leads with its hero. */ -}}
 {{- $text := trim .RenderShortcodes "\n" }}
+
+{{- /* Outside code fences, each image gets an absolute address (see recto/absolute-images.html), and attributes, such
+       as a `{.class}` line under a paragraph or a heading's `{#id}`, are left out, since they only style the page.
+       Lines outside fences are gathered into runs, so an image whose description wraps is found whole. */}}
+{{- $attributes := `\{\s*(?:[.#]|[\w-]+\s*=)[^{}]*\}` }}
+{{- $lines := slice }}
+{{- $run := slice }}
+{{- $fence := "" }}
+{{- range split $text "\n" }}
+  {{- if $fence }}
+    {{- /* A fence closes with a line of at least as many of its characters. */}}
+    {{- if findRE (printf `^\s*%s+\s*$` $fence) . 1 }}{{ $fence = "" }}{{ end }}
+    {{- $lines = $lines | append . }}
+  {{- else }}
+    {{- with findRE "^\\s*(`{3,}|~{3,})" . 1 }}
+      {{- $fence = strings.TrimLeft " \t" (index . 0) }}
+      {{- with $run }}{{ $lines = $lines | append (partial "recto/absolute-images.html" (dict "page" $ "text" (delimit . "\n"))) }}{{ end }}
+      {{- $run = slice }}
+    {{- end }}
+    {{- if $fence }}
+      {{- $lines = $lines | append . }}
+    {{- else if not (findRE (printf `^%s\s*$` $attributes) . 1) }}
+      {{- $run = $run | append (replaceRE (printf `^(#{1,6}\s.*?)\s*%s\s*$` $attributes) "$1" .) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- with $run }}{{ $lines = $lines | append (partial "recto/absolute-images.html" (dict "page" $ "text" (delimit . "\n"))) }}{{ end }}
+{{- $text = delimit $lines "\n" }}
 {{- $parts := slice }}
 {{- if not (hasPrefix (trim .RawContent " \n") "# ") }}
   {{- $parts = $parts | append (printf "# %s" .Title) }}
