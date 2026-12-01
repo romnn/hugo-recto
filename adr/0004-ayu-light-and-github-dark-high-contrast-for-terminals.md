@@ -1,6 +1,6 @@
 # 4. Ayu Light with a deeper red and yellow, and GitHub Dark High Contrast, for terminal sessions
 
-**Status:** accepted · **Date:** 2026-12-01 · supersedes the terminal colors of
+**Status:** accepted; how `code.css` carries its colors superseded by [ADR 10](0010-illumines-default-terminal-theme.md) · **Date:** 2026-12-01 · supersedes the terminal colors of
 [ADR 3](0003-captured-terminal-sessions-as-sgr-markers.md)
 
 ## Context
