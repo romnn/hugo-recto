@@ -14,7 +14,7 @@ Converting captures to HTML before the build, as some sites did with terminal-to
 ## Decision
 
 - A site commits raw captures as `assets/terminals/<name>.ansi`: one or more `$ command` lines, each followed by its output, with SGR escape sequences only.
-- `{{< terminal "name" >}}` renders a capture as a `console` code block, through the same render hook as a fenced block, so it gets the terminal header and the copy button.
+- `{{< terminal "name" >}}` renders a capture as a `console` code block, through the same render hook as a fenced block, so it gets the same copy button.
   It replaces each SGR sequence with an empty `<span data-sgr="…">` marker, and fails the build when any other escape byte is left, such as a cursor movement.
 - illumine turns a `console` block into the session: `$` lines and their `\` continuations as Bash, output in the styles its markers select, with the 16 base colors from `--ansi-0` to `--ansi-15`.
 - The Markdown copy writes the capture as a `console` fence without its escape sequences.

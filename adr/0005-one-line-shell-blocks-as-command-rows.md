@@ -1,6 +1,6 @@
 # 5. One-line shell blocks as command rows
 
-**Status:** accepted; its wrapping of a long command superseded by [ADR 9](0009-shell-sessions-scroll-like-other-code.md) · **Date:** 2026-12-01
+**Status:** accepted; its wrapping of a long command superseded by [ADR 9](0009-shell-sessions-scroll-like-other-code.md), and the terminal header of a multi-line block by [ADR 11](0011-only-a-title-makes-a-code-header.md) · **Date:** 2026-12-01
 
 ## Context
 
