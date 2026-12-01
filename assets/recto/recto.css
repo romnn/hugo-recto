@@ -542,7 +542,10 @@ a.external .icon {
   max-width: var(--measure);
 }
 
-.prose > :first-child {
+/* On a page without a title "On this page" comes first, and the text after it starts at the top too,
+   since the box is hidden where the outline has its own column. */
+.prose > :first-child,
+.prose > .toc-inline:first-child + * {
   margin-top: 0;
 }
 

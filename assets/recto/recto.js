@@ -374,7 +374,7 @@ const highlighted = new URL(location.href);
 const highlightWords = highlighted.searchParams.get("highlight");
 if (highlightWords !== null) {
   const text = document.querySelector(".prose");
-  let blocks = text ? [...text.children] : [];
+  let blocks = text ? [...text.children].filter((block) => !block.matches(".toc-inline")) : [];
   const target = location.hash && document.getElementById(idOf(location.hash.slice(1)));
   // The section runs from the heading at or above the target to the next heading of its level or
   // a higher one.
