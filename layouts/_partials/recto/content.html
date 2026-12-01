@@ -1,6 +1,6 @@
 {{- /* A page's rendered text, with each token wrapped in `<span class="token">` together with the punctuation it
-       touches, so it moves to the next line whole and a comma or a parenthesis never parts from it (see `.token` in
-       recto.css). A token is a documented name (`def`), or inline code without whitespace, such as a flag or a path:
+       touches, so it moves to the next line whole and a comma or a parenthesis written beside it stays with it (see
+       `.token` in recto.css). A token is a documented name (`def`), or inline code without whitespace, such as a flag or a path:
        Goldmark writes inline code as a bare `<code>`, while a code block's has a language class and ends in a
        newline. A name's own code is part of its match, so it is never wrapped twice. */ -}}
 {{- $token := `([^\s<>]*)(<span class="def"[^>]*>.*?</span>|<code>[^\s<]+</code>)([^\s<]*)` }}

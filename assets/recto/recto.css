@@ -578,8 +578,9 @@ a.external .icon {
   font-size: 0.875rem;
 }
 
+/* A `#` takes no room, so it never moves to a line of its own after a heading that ends in a token. */
 .anchor {
-  position: relative;
+  position: absolute;
   margin-inline-start: 0.25em;
   font-size: 0.75em;
   opacity: 0;
@@ -620,7 +621,6 @@ a.external .icon {
 }
 
 .def > .anchor {
-  position: absolute;
   margin: 0;
   padding-inline: 0.2em 0.3em;
   background: var(--body-background);
