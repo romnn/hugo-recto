@@ -55,6 +55,8 @@ A documented name moves to the next line whole too, and wraps only when it is lo
 Inline code moves to the next line whole, such as `--panic-on-warning`, `foo-bar-baz-qux`,
 `layouts/_markup/render-codeblock.html` and `https://example.com/install.sh`, and breaks only when it
 is longer than a line, as `markup.goldmark.renderHooks.image.useEmbedded` does on a phone.
+Code with spaces, such as `cargo install --locked --features "tls compression" example`, wraps
+between its words like the text around it.
 
 ```toml {title="example.toml", hl_lines=[2]}
 [output]

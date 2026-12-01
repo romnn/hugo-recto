@@ -222,7 +222,7 @@ document.addEventListener(
 // Only code that runs inside a line is marked. A site may lay code out as a box of its own, such as
 // a command row that scrolls sideways, and a strip reaching past such a box would make it scroll.
 const inlineCode = [...document.querySelectorAll(".prose :not(pre) > code")]
-  .filter((code) => ["inline", "inline-block"].includes(getComputedStyle(code).display))
+  .filter((code) => getComputedStyle(code).display === "inline")
   .map((code) => {
     // At the end of a paragraph or cell the browser paints its own line-end mark where the code's
     // right side is, so that side is never marked there.
@@ -463,8 +463,8 @@ if (dialog) {
         all.push(record);
         const where = heading ? `${record.trail} › ${record.title}` : trail;
         for (const block of blocks) {
-          for (const name of block.querySelectorAll(".def[id] > code")) {
-            all.push({ kind: "name", title: name.textContent.normalize("NFC"), trail: where, url: `${page.url}#${name.parentElement.id}`, text: "" });
+          for (const name of block.querySelectorAll(".def[id] code")) {
+            all.push({ kind: "name", title: name.textContent.normalize("NFC"), trail: where, url: `${page.url}#${name.closest(".def").id}`, text: "" });
           }
         }
       }

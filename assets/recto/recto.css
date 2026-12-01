@@ -616,6 +616,8 @@ a.external .icon {
    Its `#` takes no room, so the text after the name, often a comma, keeps its place, and on hover
    the `#` covers that text for as long as it shows. */
 .def {
+  display: inline-block;
+  max-width: 100%;
   position: relative;
 }
 
@@ -628,7 +630,7 @@ a.external .icon {
   font-size: 0.85em;
 }
 
-.prose .def:target > code {
+.prose .def:target code {
   border-color: var(--selection);
   background-color: var(--selection);
 }
@@ -713,29 +715,33 @@ a.external .icon {
   background: none;
 }
 
+/* Inline code without spaces is a token, such as a flag or a path, and `recto/content.html` wraps
+   it in `.token`. A token moves to the next line whole rather than breaking at a hyphen or slash,
+   and wraps only when it is longer than a line, so its wrapper is an inline block. The wrapper takes
+   the text's line height, so the code inside keeps its look and place, and a selection fills its
+   line. A documented name (`.def`) is such a block too, with its `#`. */
+.prose :where(.token) {
+  display: inline-block;
+  max-width: 100%;
+}
+
+/* A link's underline does not reach into an inline block by itself. */
+.prose :where(a .token, a .def) {
+  text-decoration: inherit;
+}
+
 /* Inline code's sides are borders rather than padding. A selection is painted only behind text,
    so the sides would leave gaps in it; recto.js marks each side a selection runs across, and a
    strip the height of the line takes the selection's color there. Nothing about the code's own box
-   changes, so its text stays exactly where it is.
-   A token, such as a flag or a path, moves to the next line whole rather than breaking at a hyphen
-   or slash, and wraps only when it is longer than a line, so its box is an inline block. Its lines
-   are as tall as its font sets them, which keeps the box exactly where an inline box would be. */
+   changes, so its text stays exactly where it is. */
 .prose :where(:not(pre) > code) {
-  display: inline-block;
-  max-width: 100%;
   position: relative;
-  line-height: normal;
   padding: 0.1em 0;
   border-inline: 0.2em solid var(--gray-100);
   border-radius: 0.25rem;
   background: var(--gray-100) padding-box;
   font-family: var(--font-mono);
   font-size: 0.85em;
-}
-
-/* A link's underline does not reach into an inline block by itself. */
-.prose :where(a code) {
-  text-decoration: inherit;
 }
 
 .prose :where(:not(pre) > code[data-selected~="left"]) {
@@ -767,13 +773,8 @@ a.external .icon {
   bottom: -0.225em;
 }
 
-/* The selection inside the code's box is only as tall as its text, so wholly selected code takes the
-   selection's color from the top of its line to the bottom. */
 .prose :where(:not(pre) > code[data-selected~="whole"]) {
-  background: var(--selection) padding-box;
-  box-shadow:
-    0 -0.225em var(--selection),
-    0 0.225em var(--selection);
+  background: none;
 }
 
 .prose :where(details) {
