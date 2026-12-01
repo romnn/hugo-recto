@@ -19,6 +19,32 @@ brew install example
 {{< /tab >}}
 {{< /tabs >}}
 
+Or run the install script:
+
+```sh
+curl -fsSL https://example.com/install.sh | sh -s -- --to ~/.local/bin
+```
+
+A `console` block of one command looks the same, and its copy leaves out the prompt:
+
+```console
+$ example --version
+```
+
+Then set up a project and build it:
+
+```sh
+example init my-project
+cd my-project
+example build --release
+```
+
+A shell file keeps its name above it, even when it is one line:
+
+```sh {title=".envrc"}
+export EXAMPLE_HOME="$PWD/.example"
+```
+
 ## Configuration
 
 The {{< def "flag-config" >}}--config <path>{{< /def >}} flag names the configuration file.

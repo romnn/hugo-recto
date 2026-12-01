@@ -3,13 +3,20 @@
        illumine replaces everything inside `<code>`, so whatever marks a line is drawn around it.
 
        A block takes these options after its language, as in ```rust {title="build.rs" hl_lines=[2,"4-5"]}:
-       - `title`: a file name or caption for a header above the code; shell languages get a terminal header without one.
+       - `title`: a file name or caption for a header above the code; shell languages get a terminal header without one,
+         unless they are a single command (see `$command`).
        - `linenos` (or `lineNos`): `true` or `false`, overriding `params.recto.lineNumbers`.
        - `hl_lines`, `ins` and `del`: the lines to highlight, mark as inserted, and mark as removed, as a list of
          line numbers and ranges; Hugo turns the list into zero-based inclusive pairs.
        - `collapse`: show only that many lines until the reader asks for all of them. */ -}}
 {{- $lang := .Type | default "text" }}
 {{- $lines := split .Inner "\n" }}
+{{- $title := .Attributes.title }}
+{{- $terminal := in (slice "sh" "bash" "shell" "console") $lang }}
+{{- /* A shell block of one line without a title is a command to run: a row in the code's background with its copy
+       button at its end, and without the terminal header, which would be as tall as the command. */}}
+{{- $command := and $terminal (not $title) (eq (len $lines) 1) }}
+{{- $header := or $title (and $terminal (not $command)) }}
 
 {{- $lineNumbers := site.Params.recto.lineNumbers | default false }}
 {{- range $key := slice "linenos" "lineNos" }}
@@ -18,6 +25,7 @@
     {{- $lineNumbers = and $value (ne (string $value) "false") }}
   {{- end }}
 {{- end }}
+{{- $lineNumbers = and $lineNumbers (not $command) }}
 
 {{- /* The mark of each line; an inserted or removed line is shown as that over a highlighted one. */}}
 {{- $ranges := dict "mark" .Options.hl_lines "ins" .Attributes.ins "del" .Attributes.del }}
@@ -54,17 +62,16 @@
 
 {{- $collapse := int (.Attributes.collapse | default 0) }}
 {{- $collapsed := and (gt $collapse 0) (gt (len $lines) $collapse) }}
-{{- $title := .Attributes.title }}
-{{- $terminal := in (slice "sh" "bash" "shell" "console") $lang }}
 {{- $copy := printf `<button type="button" class="icon-button code__copy" aria-label="Copy code">%s%s</button>` (partial "recto/icon.html" "copy") (partial "recto/icon.html" "check") | safeHTML }}
 
 <div class="code
   {{- if or $lineNumbers $diff }} code--gutter{{ end }}
   {{- if $bands }} code--marked{{ end }}
   {{- if $terminal }} code--terminal{{ end }}
+  {{- if $command }} code--command{{ end }}
   {{- if $collapsed }} code--collapsed{{ end }}" data-lang="{{ $lang }}"
   {{- if $collapsed }} style="{{ printf "--collapse: %d" $collapse | safeCSS }}"{{ end }}>
-  {{- if or $title $terminal }}
+  {{- if $header }}
   <div class="code__header">
     {{- if $terminal }}{{ partial "recto/icon.html" "terminal" }}{{ end }}
     <span class="code__title">{{ $title | default "Terminal" }}</span>
@@ -114,7 +121,7 @@
   {{- if $collapsed }}
   <button type="button" class="code__more" aria-expanded="false"><span>Show all {{ len $lines }} lines</span>{{ partial "recto/icon.html" "chevron" }}</button>
   {{- end }}
-  {{- if not (or $title $terminal) }}
+  {{- if not $header }}
   {{- $copy }}
   {{- end }}
 </div>
