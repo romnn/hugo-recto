@@ -142,7 +142,19 @@ kbd {
   flex: none;
 }
 
-/* An arrow after a link that leaves the site, sized to the link's text. */
+/* An arrow after a link that leaves the site, sized to the link's text.
+   It stays on the line of the link's last word: the line may break inside the text, but not
+   between the text and the arrow.
+   Firefox keeps them together because the link does not wrap, and Chromium and WebKit also need
+   the word joiner the templates put before the arrow. */
+a.external {
+  white-space: nowrap;
+}
+
+.external__text {
+  white-space: normal;
+}
+
 a.external .icon {
   width: 0.7em;
   height: 0.7em;

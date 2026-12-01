@@ -21,7 +21,7 @@
   <ul class="links">
     {{- range . }}
     {{- if partial "recto/is-external.html" .URL }}
-    <li><a href="{{ .URL }}" class="external">{{ .Name }}{{ partial "recto/icon.html" "external" }}</a></li>
+    <li><a href="{{ .URL }}" class="external"><span class="external__text">{{ .Name }}</span>&#8288;{{ partial "recto/icon.html" "external" }}</a></li>
     {{- else }}
     <li><a href="{{ .URL }}">{{ .Name }}</a></li>
     {{- end }}

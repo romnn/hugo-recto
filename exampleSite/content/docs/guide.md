@@ -54,4 +54,4 @@ $ example --version
 example 1.0.0
 ```
 
-See [the Hugo documentation](https://gohugo.io/documentation/) for more.
+See [the Hugo documentation](https://gohugo.io/documentation/), or ask in [the Hugo forum](https://discourse.gohugo.io/).
