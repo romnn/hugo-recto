@@ -49,6 +49,13 @@ export EXAMPLE_HOME="$PWD/.example"
 
 The {{< def "flag-config" >}}--config <path>{{< /def >}} flag names the configuration file.
 
+A documented name moves to the next line whole too, and wraps only when it is longer than a line, such as
+{{< def "flag-log-format" >}}--log-format-for-continuous-integration <format>{{< /def >}} on a phone.
+
+Inline code moves to the next line whole, such as `--panic-on-warning`, `foo-bar-baz-qux`,
+`layouts/_markup/render-codeblock.html` and `https://example.com/install.sh`, and breaks only when it
+is longer than a line, as `markup.goldmark.renderHooks.image.useEmbedded` does on a phone.
+
 ```toml {title="example.toml", hl_lines=[2]}
 [output]
 dir = "generated"

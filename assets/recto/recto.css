@@ -617,7 +617,6 @@ a.external .icon {
    the `#` covers that text for as long as it shows. */
 .def {
   position: relative;
-  white-space: nowrap;
 }
 
 .def > .anchor {
@@ -717,15 +716,26 @@ a.external .icon {
 /* Inline code's sides are borders rather than padding. A selection is painted only behind text,
    so the sides would leave gaps in it; recto.js marks each side a selection runs across, and a
    strip the height of the line takes the selection's color there. Nothing about the code's own box
-   changes, so its text stays exactly where it is. */
+   changes, so its text stays exactly where it is.
+   A token, such as a flag or a path, moves to the next line whole rather than breaking at a hyphen
+   or slash, and wraps only when it is longer than a line, so its box is an inline block. Its lines
+   are as tall as its font sets them, which keeps the box exactly where an inline box would be. */
 .prose :where(:not(pre) > code) {
+  display: inline-block;
+  max-width: 100%;
   position: relative;
+  line-height: normal;
   padding: 0.1em 0;
   border-inline: 0.2em solid var(--gray-100);
   border-radius: 0.25rem;
   background: var(--gray-100) padding-box;
   font-family: var(--font-mono);
   font-size: 0.85em;
+}
+
+/* A link's underline does not reach into an inline block by itself. */
+.prose :where(a code) {
+  text-decoration: inherit;
 }
 
 .prose :where(:not(pre) > code[data-selected~="left"]) {
@@ -757,8 +767,13 @@ a.external .icon {
   bottom: -0.225em;
 }
 
+/* The selection inside the code's box is only as tall as its text, so wholly selected code takes the
+   selection's color from the top of its line to the bottom. */
 .prose :where(:not(pre) > code[data-selected~="whole"]) {
-  background: none;
+  background: var(--selection) padding-box;
+  box-shadow:
+    0 -0.225em var(--selection),
+    0 0.225em var(--selection);
 }
 
 .prose :where(details) {

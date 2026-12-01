@@ -222,7 +222,7 @@ document.addEventListener(
 // Only code that runs inside a line is marked. A site may lay code out as a box of its own, such as
 // a command row that scrolls sideways, and a strip reaching past such a box would make it scroll.
 const inlineCode = [...document.querySelectorAll(".prose :not(pre) > code")]
-  .filter((code) => getComputedStyle(code).display === "inline")
+  .filter((code) => ["inline", "inline-block"].includes(getComputedStyle(code).display))
   .map((code) => {
     // At the end of a paragraph or cell the browser paints its own line-end mark where the code's
     // right side is, so that side is never marked there.
