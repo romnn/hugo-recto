@@ -1,42 +1,36 @@
 {{- /* The Markdown copy of a page, for "Copy page", readers that prefer the source, and llms.txt.
        It is the page's own Markdown with the shortcodes expanded by their Markdown variants.
        A copy is read away from the site, so its links must be absolute: the content links with `ref`, the links written
-       here use permalinks, and images are resolved below.
+       here use permalinks, and images are made absolute below.
        The title becomes the heading unless the text starts with one of its own, and the home page leads with its hero. */ -}}
 {{- $text := trim .RenderShortcodes "\n" }}
 
-{{- /* Outside code fences, each image gets the absolute address of what the page shows: the page's or the site's
-       resource of that name, as Hugo's own image hook finds it, or else the address resolved against the page's.
-       Attributes, such as a `{.class}` line under a paragraph or a heading's `{#id}`, style the page and are left out. */}}
-{{- $page := . }}
-{{- $base := urls.Parse .Permalink }}
+{{- /* Outside code fences, each image gets an absolute address (see recto/absolute-images.html), and attributes, such
+       as a `{.class}` line under a paragraph or a heading's `{#id}`, are left out, since they only style the page.
+       Lines outside fences are gathered into runs, so an image whose description wraps is found whole. */}}
+{{- $attributes := `\{\s*(?:[.#]|[\w-]+\s*=)[^{}]*\}` }}
 {{- $lines := slice }}
+{{- $run := slice }}
 {{- $fence := "" }}
 {{- range split $text "\n" }}
-  {{- $line := . }}
   {{- if $fence }}
     {{- /* A fence closes with a line of at least as many of its characters. */}}
-    {{- if findRE (printf `^\s*%s+\s*$` $fence) $line 1 }}{{ $fence = "" }}{{ end }}
+    {{- if findRE (printf `^\s*%s+\s*$` $fence) . 1 }}{{ $fence = "" }}{{ end }}
+    {{- $lines = $lines | append . }}
   {{- else }}
-    {{- with findRE "^\\s*(`{3,}|~{3,})" $line 1 }}
+    {{- with findRE "^\\s*(`{3,}|~{3,})" . 1 }}
       {{- $fence = strings.TrimLeft " \t" (index . 0) }}
-    {{- else }}
-      {{- if findRE `^\{[.#][^{}]*\}\s*$` $line 1 }}{{ continue }}{{ end }}
-      {{- $line = replaceRE `^(#{1,6}\s.*?)\s*\{[.#][^{}]*\}\s*$` "$1" $line }}
-      {{- range findRESubmatch `!\[[^\]]*\]\(([^)\s]+)` $line }}
-        {{- $url := urls.Parse (index . 1) }}
-        {{- $absolute := ($base.ResolveReference $url).String }}
-        {{- if and (not $url.IsAbs) $url.Path }}
-          {{- with or ($page.Resources.Get (strings.TrimPrefix "./" $url.Path)) (resources.Get $url.Path) }}
-            {{- $absolute = .Permalink }}
-          {{- end }}
-        {{- end }}
-        {{- $line = replace $line (index . 0) (printf "%s%s" (strings.TrimSuffix (index . 1) (index . 0)) $absolute) }}
-      {{- end }}
+      {{- with $run }}{{ $lines = $lines | append (partial "recto/absolute-images.html" (dict "page" $ "text" (delimit . "\n"))) }}{{ end }}
+      {{- $run = slice }}
+    {{- end }}
+    {{- if $fence }}
+      {{- $lines = $lines | append . }}
+    {{- else if not (findRE (printf `^%s\s*$` $attributes) . 1) }}
+      {{- $run = $run | append (replaceRE (printf `^(#{1,6}\s.*?)\s*%s\s*$` $attributes) "$1" .) }}
     {{- end }}
   {{- end }}
-  {{- $lines = $lines | append $line }}
 {{- end }}
+{{- with $run }}{{ $lines = $lines | append (partial "recto/absolute-images.html" (dict "page" $ "text" (delimit . "\n"))) }}{{ end }}
 {{- $text = delimit $lines "\n" }}
 {{- $parts := slice }}
 {{- if not (hasPrefix (trim .RawContent " \n") "# ") }}
