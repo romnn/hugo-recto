@@ -4,4 +4,16 @@
        Goldmark writes inline code as a bare `<code>`, while a code block's has a language class and ends in a
        newline. A name's own code is part of its match, so it is never wrapped twice. */ -}}
 {{- $token := `([^\s<>]*)(<span class="def"[^>]*>.*?</span>|<code>[^\s<]+</code>)([^\s<]*)` }}
-{{- replaceRE $token `<span class="token">$1$2$3</span>` .Content | safeHTML -}}
+{{- $content := replaceRE $token `<span class="token">$1$2$3</span>` .Content }}
+{{- /* Inline code with spaces, such as a flag and its value, breaks only at its spaces: each word is a
+       `<span class="word">` that does not wrap, so punctuation touching the code stays with its first or last word as
+       it does in text. A word of more than 30 characters, which may not fit a phone's line, is a token instead, which
+       wraps when it is longer than a line. */ -}}
+{{- range findRE `<code>[^<]*\s[^<]*</code>` $content }}
+  {{- $words := slice }}
+  {{- range split (strings.TrimSuffix "</code>" (strings.TrimPrefix "<code>" .)) " " }}
+    {{- $words = $words | append (printf `<span class="%s">%s</span>` (cond (gt (len .) 30) "token" "word") .) }}
+  {{- end }}
+  {{- $content = replace $content . (printf "<code>%s</code>" (delimit $words " ")) }}
+{{- end }}
+{{- $content | safeHTML -}}

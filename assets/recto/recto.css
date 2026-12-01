@@ -731,6 +731,12 @@ a.external .icon {
   max-width: 100%;
 }
 
+/* Inline code with spaces breaks only at its spaces: `recto/content.html` wraps each of its words in
+   `.word`, or in `.token` when it is too long to be sure to fit a line. */
+.prose :where(.word) {
+  white-space: nowrap;
+}
+
 /* A link's underline does not reach into an inline block by itself. */
 .prose :where(a .token) {
   text-decoration: inherit;
