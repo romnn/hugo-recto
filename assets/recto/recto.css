@@ -1363,14 +1363,6 @@ a.external .icon {
   user-select: none;
 }
 
-.hero__command .icon-button {
-  color: var(--muted);
-}
-
-.hero__command .icon-button:hover {
-  color: #e6edf3;
-}
-
 .hero__command .icon {
   width: 15px;
   height: 15px;
