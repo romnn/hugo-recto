@@ -147,7 +147,7 @@ kbd {
    between the text and the arrow.
    Firefox keeps them together because the link does not wrap, and Chromium and WebKit also need
    the word joiner the templates put before the arrow. */
-a.external {
+a.external:has(> .external__text) {
   white-space: nowrap;
 }
 

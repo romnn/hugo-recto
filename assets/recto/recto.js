@@ -444,6 +444,10 @@ if (dialog) {
     for (const page of pages) {
       const template = document.createElement("template");
       template.innerHTML = page.html;
+      // Format characters are invisible, yet the tokenizer counts them as letters: the word joiner
+      // before an external link's arrow would make the link's last word another word.
+      const text = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+      while (text.nextNode()) text.currentNode.data = text.currentNode.data.replace(/\p{Cf}/gu, "");
       const trail = page.trail ? `${page.trail} › ${page.title}` : page.title;
       let parent = null;
       for (const { id, level, heading, blocks } of split(template.content)) {
