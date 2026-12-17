@@ -202,6 +202,12 @@ a.external .icon {
   margin: 0 auto;
 }
 
+/* The home page never has a table of contents, and a site's landing page is laid out for the whole
+   width, so it takes the outline's column too. */
+.shell--home {
+  grid-template-columns: var(--menu-width) minmax(0, 1fr);
+}
+
 .main {
   min-width: 0;
   padding: 2.75rem clamp(1.25rem, 2.5vw, 2rem) 4rem;
