@@ -13,7 +13,8 @@
     <button type="button" class="icon-button" data-search-open aria-label="Search">{{ partial "recto/icon.html" "search" }}</button>
   </header>
   <label for="recto-menu" class="menu-scrim" aria-hidden="true"></label>
-  <div class="shell">
+  {{- /* The home page never has a table of contents, so it gets the outline's column too. */}}
+  <div class="shell{{ if .IsHome }} shell--home{{ end }}">
     <aside class="sidebar">
       {{- partial "recto/sidebar.html" . }}
     </aside>
