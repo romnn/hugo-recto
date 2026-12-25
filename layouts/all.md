@@ -19,10 +19,11 @@
     {{- $lines = $lines | append . }}
   {{- else }}
     {{- /* A fence may stand in a quote or on a list item's first line. No backtick follows an opening one of backticks,
-           which tells it from inline code. It closes with a line of at least as many of its characters, in a quote
-           after the quote's `>`. */}}
-    {{- with findRESubmatch "^((?:[\\s>]|[-*+]\\s|\\d+[.)]\\s)*)(`{3,}|~{3,})[^`]*$" . 1 }}
-      {{- $close = printf `^%s*%s+\s*$` (cond (in (index . 0 1) ">") `[\s>]` `\s`) (index . 0 2) }}
+           which tells it from inline code. It closes with a line of at least as many of its characters, as deep in
+           quotes. */}}
+    {{- with findRESubmatch "^((?:[\\s>]|[-*+]\\s|\\d+[.)]\\s)*)(?:(`{3,})[^`]*$|(~{3,}))" . 1 }}
+      {{- $quotes := strings.Repeat (strings.Count ">" (index . 0 1)) `\s*>` }}
+      {{- $close = printf `^%s\s*%s+\s*$` $quotes (or (index . 0 2) (index . 0 3)) }}
       {{- with $run }}{{ $lines = $lines | append (partial "recto/absolute-images.html" (dict "page" $ "text" (delimit . "\n"))) }}{{ end }}
       {{- $run = slice }}
     {{- end }}
