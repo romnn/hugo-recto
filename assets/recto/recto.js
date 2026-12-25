@@ -1047,6 +1047,12 @@ document.addEventListener("keydown", (event) => {
   if (event.isComposing || event.keyCode === 229) return;
   if (event.defaultPrevented || document.querySelector("dialog[open]")) return;
   if (event.key === "Escape") {
+    // The drawer's links hide with it, so the focus returns to the control that opened it.
+    if (menuToggle?.checked) {
+      menuToggle.checked = false;
+      menuToggle.focus({ preventScroll: true });
+      return;
+    }
     highlights.forEach((mark) => mark.replaceWith(mark.textContent));
     highlights = [];
     return;
@@ -1057,7 +1063,7 @@ document.addEventListener("keydown", (event) => {
     return;
   }
   const target = event.target;
-  const typing = target.isContentEditable || target.closest?.("input, textarea, select");
+  const typing = target.isContentEditable || target.closest?.("input:not([type='checkbox']), textarea, select");
   const widget =
     target !== document.body && (target.closest?.("[role='tablist']") || target.scrollWidth > target.clientWidth);
   if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
