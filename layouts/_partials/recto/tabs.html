@@ -1,0 +1,9 @@
+{{- /* A tab group: the list of its `tabs` over their `panels`; see the `tabs` shortcode. */ -}}
+<div class="tabs" data-group="{{ .group }}">
+  <div class="tabs__list" role="tablist">
+    {{- range $i, $tab := .tabs }}
+    <button type="button" role="tab" id="{{ $tab.id }}-tab" aria-controls="{{ $tab.id }}" aria-selected="{{ eq $i 0 }}" tabindex="{{ cond (eq $i 0) 0 -1 }}" data-choice="{{ $tab.name }}">{{ $tab.label }}</button>
+    {{- end }}
+  </div>
+  {{- .panels }}
+</div>

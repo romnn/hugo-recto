@@ -4,6 +4,8 @@
 {{- $id := .Get 0 | default "" }}
 {{- if not $id }}
   {{- errorf "recto: def needs an address, as in {{< def \"flag-config\" >}}: %s" .Position }}
-{{- end -}}
-<span class="def" id="{{ $id }}"><code>{{ string .Inner }}</code><a class="anchor" href="#{{ $id }}" aria-label="Link to {{ string .Inner }}">#</a></span>
+{{- end }}
+{{- $name := htmlEscape (string .Inner) }}
+{{- $html := printf `<span class="def" id="%[1]s"><code>%[2]s</code><a class="anchor" href="#%[1]s" aria-label="Link to %[2]s">#</a></span>` $id $name }}
+{{- partial "recto/nested.html" (dict "shortcode" . "html" $html) }}
 {{- /* No line break may follow, since the name usually sits inside a sentence or a table cell. */ -}}
