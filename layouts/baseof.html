@@ -5,10 +5,9 @@
 </head>
 <body>
   <a class="skip-link" href="#recto-main">Skip to content</a>
-  {{- /* The menu drawer on narrow screens opens through this checkbox, so it works without JavaScript. */}}
-  <input type="checkbox" id="recto-menu" class="menu-toggle" aria-label="Open menu">
   <header class="topbar">
-    <span class="icon-button menu-icon">{{ partial "recto/icon.html" "menu" }}</span>
+    {{- /* The menu drawer on narrow screens opens through this checkbox, so it works without JavaScript. */}}
+    <span class="icon-button menu-icon"><input type="checkbox" id="recto-menu" aria-label="Open menu">{{ partial "recto/icon.html" "menu" }}</span>
     <a class="brand" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
     <button type="button" class="icon-button" data-search-open aria-label="Search">{{ partial "recto/icon.html" "search" }}</button>
   </header>

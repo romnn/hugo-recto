@@ -2026,7 +2026,6 @@ html:has(.search[open]) {
 
 /* Narrow screens: a header bar and a menu drawer, as in hugo-book. */
 .topbar,
-.menu-toggle,
 .menu-scrim {
   display: none;
 }
@@ -2068,26 +2067,22 @@ html:has(.search[open]) {
     flex: 1;
   }
 
-  /* The checkbox lies unseen over the menu icon, so it takes the clicks and the keyboard's focus,
-     and the icon shows both. */
-  .menu-toggle {
-    position: fixed;
-    top: 0.5rem;
-    left: 0.5rem;
-    z-index: 11;
-    display: block;
-    width: 2rem;
-    height: 2rem;
+  /* The checkbox lies unseen over the icon, so it takes the clicks and the keyboard's focus. */
+  .menu-icon {
+    position: relative;
+  }
+
+  .menu-icon input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     margin: 0;
     opacity: 0;
     cursor: pointer;
   }
 
-  .menu-toggle:hover ~ .topbar .menu-icon {
-    color: var(--body-color);
-  }
-
-  .menu-toggle:focus-visible ~ .topbar .menu-icon {
+  .menu-icon:has(:focus-visible) {
     outline: 2px solid var(--accent);
     outline-offset: -2px;
   }
@@ -2103,13 +2098,13 @@ html:has(.search[open]) {
     transition: transform 0.2s ease-in-out, visibility 0.2s;
   }
 
-  .menu-toggle:checked ~ .shell .sidebar {
+  body:has(#recto-menu:checked) .sidebar {
     transform: none;
     visibility: visible;
     box-shadow: 0 0 0.5rem var(--shadow);
   }
 
-  .menu-toggle:checked ~ .menu-scrim {
+  body:has(#recto-menu:checked) .menu-scrim {
     position: fixed;
     inset: 0;
     z-index: 20;
