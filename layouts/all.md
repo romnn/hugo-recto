@@ -11,19 +11,22 @@
 {{- $attributes := `\{\s*(?:[.#]|[\w-]+\s*=)[^{}]*\}` }}
 {{- $lines := slice }}
 {{- $run := slice }}
-{{- $fence := "" }}
+{{- /* Within a fence, the pattern of the line that closes it. */}}
+{{- $close := "" }}
 {{- range split $text "\n" }}
-  {{- if $fence }}
-    {{- /* A fence closes with a line of at least as many of its characters. */}}
-    {{- if findRE (printf `^\s*%s+\s*$` $fence) . 1 }}{{ $fence = "" }}{{ end }}
+  {{- if $close }}
+    {{- if findRE $close . 1 }}{{ $close = "" }}{{ end }}
     {{- $lines = $lines | append . }}
   {{- else }}
-    {{- with findRE "^\\s*(`{3,}|~{3,})" . 1 }}
-      {{- $fence = strings.TrimLeft " \t" (index . 0) }}
+    {{- /* A fence may stand in a quote or on a list item's first line. No backtick follows an opening one of backticks,
+           which tells it from inline code. It closes with a line of at least as many of its characters, in a quote
+           after the quote's `>`. */}}
+    {{- with findRESubmatch "^((?:[\\s>]|[-*+]\\s|\\d+[.)]\\s)*)(`{3,}|~{3,})[^`]*$" . 1 }}
+      {{- $close = printf `^%s*%s+\s*$` (cond (in (index . 0 1) ">") `[\s>]` `\s`) (index . 0 2) }}
       {{- with $run }}{{ $lines = $lines | append (partial "recto/absolute-images.html" (dict "page" $ "text" (delimit . "\n"))) }}{{ end }}
       {{- $run = slice }}
     {{- end }}
-    {{- if $fence }}
+    {{- if $close }}
       {{- $lines = $lines | append . }}
     {{- else if not (findRE (printf `^%s\s*$` $attributes) . 1) }}
       {{- $run = $run | append (replaceRE (printf `^(#{1,6}\s.*?)\s*%s\s*$` $attributes) "$1" .) }}
