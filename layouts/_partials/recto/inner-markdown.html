@@ -1,0 +1,10 @@
+{{- /* The `text` of the tab or card `shortcode`, read as Markdown, with the HTML of the shortcodes in it as they wrote it; see
+       recto/nested.html.
+       A shortcode alone in its paragraph takes the paragraph's place, as Hugo has it outside a tab. */ -}}
+{{- $html := .shortcode.Page.RenderString (dict "display" "block") .text }}
+{{- range $index, $nested := .shortcode.Store.Get "nested" }}
+  {{- $placeholder := printf "%c" (add 0xE000 $index) }}
+  {{- $html = replace $html (printf "<p>%s</p>" $placeholder) $nested }}
+  {{- $html = replace $html $placeholder $nested }}
+{{- end }}
+{{- return safeHTML $html }}

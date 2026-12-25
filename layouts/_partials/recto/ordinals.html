@@ -1,0 +1,7 @@
+{{- /* A shortcode's number on its page, such as `2-0`: its place in the shortcode around it, after that one's number,
+       since an ordinal alone repeats from one surrounding shortcode to the next. */ -}}
+{{- $ordinals := string .Ordinal }}
+{{- with .Parent }}
+  {{- $ordinals = printf "%s-%s" (partial "recto/ordinals.html" .) $ordinals }}
+{{- end }}
+{{- return $ordinals }}

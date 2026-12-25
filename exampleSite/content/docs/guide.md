@@ -89,6 +89,22 @@ A line wider than the block scrolls sideways, as in any other code block, so out
 
 {{< terminal "summary" >}}
 
+A tab or a card can hold a session or a documented name as well:
+
+{{< tabs group="bump" >}}
+{{< tab name="session" label="Session" >}}
+{{< terminal "bump" >}}
+{{< /tab >}}
+{{< tab name="config" label="Configuration" >}}
+With {{< def "key-dry-run" >}}dry-run{{< /def >}} set, a plain `bumpversion patch` only looks too:
+
+```toml
+[tool.bumpversion]
+dry-run = true
+```
+{{< /tab >}}
+{{< /tabs >}}
+
 A hand-written session is a `console` block:
 
 ```console

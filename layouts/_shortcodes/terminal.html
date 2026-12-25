@@ -14,4 +14,4 @@
 {{- if strings.Contains $block "\x1b" }}
   {{- errorf "recto: terminal %q: assets/terminals/%s.ansi holds an escape sequence other than a color or style, such as a cursor movement or an erase; take it out in the capture script: %s" $name $name .Position }}
 {{- end }}
-{{- $block | safeHTML }}
+{{- partial "recto/nested.html" (dict "shortcode" . "html" $block) }}

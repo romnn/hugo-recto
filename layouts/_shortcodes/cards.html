@@ -1,4 +1,2 @@
 {{- /* A grid of `card` shortcodes, such as a landing page's feature list. */ -}}
-<div class="cards">
-  {{ .Inner }}
-</div>
+{{- partial "recto/nested.html" (dict "shortcode" . "html" (printf "<div class=\"cards\">\n  %s\n</div>" .Inner)) }}
