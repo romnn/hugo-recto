@@ -1,11 +1,14 @@
 {{- /* The HTML that the theme's shortcode `shortcode` writes to the page.
        A tab or a card reads its text as Markdown after the shortcodes in it have written theirs, and Markdown drops or
-       rewrites HTML. Inside one, a placeholder word is written instead, and the HTML is kept with the tab or card for
-       recto/inner-markdown.html to put back. */ -}}
-{{- $html := .html }}
+       rewrites HTML. Inside one, a placeholder is written instead, and the HTML is kept with the tab or card for
+       recto/inner-markdown.html to put back.
+       The placeholder is a private-use character, one for each shortcode, which no text holds and which Markdown leaves
+       out of the ids it makes from headings. */ -}}
+{{- /* A partial returns another type than a string; the kept list must hold one type. */}}
+{{- $html := string .html }}
 {{- with .shortcode.Parent }}
   {{- if in (slice "tab" "card") .Name }}
-    {{- $placeholder := printf "rectohtml%dx" (len (.Store.Get "nested" | default slice)) }}
+    {{- $placeholder := printf "%c" (add 0xE000 (len (.Store.Get "nested" | default slice))) }}
     {{- .Store.Add "nested" (slice $html) }}
     {{- $html = $placeholder }}
   {{- end }}

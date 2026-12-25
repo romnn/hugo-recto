@@ -5,7 +5,5 @@
 {{- if not $id }}
   {{- errorf "recto: def needs an address, as in {{< def \"flag-config\" >}}: %s" .Position }}
 {{- end }}
-{{- $name := htmlEscape (string .Inner) }}
-{{- $html := printf `<span class="def" id="%[1]s"><code>%[2]s</code><a class="anchor" href="#%[1]s" aria-label="Link to %[2]s">#</a></span>` $id $name }}
-{{- partial "recto/nested.html" (dict "shortcode" . "html" $html) }}
+{{- partial "recto/nested.html" (dict "shortcode" . "html" (partial "recto/def.html" (dict "id" $id "name" (string .Inner)))) }}
 {{- /* No line break may follow, since the name usually sits inside a sentence or a table cell. */ -}}
