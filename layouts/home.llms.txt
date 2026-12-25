@@ -6,7 +6,7 @@
 {{ end }}
 ## Docs
 {{ with site.GetPage (printf "/%s" (site.Params.recto.section | default "docs")) }}
-  {{- range (slice .) | append (partial "recto/nav-order.html" .) }}
+  {{- range (slice .) | append (partialCached "recto/nav-order.html" . .Path) }}
     {{- $url := .Permalink }}
     {{- with .OutputFormats.Get "markdown" }}{{ $url = .Permalink }}{{ end }}
 - [{{ .LinkTitle }}]({{ $url }}){{ with .Description }}: {{ . }}{{ end }}
