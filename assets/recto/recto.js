@@ -1050,7 +1050,7 @@ document.addEventListener("keydown", (event) => {
     // The drawer's links hide with it, so the focus returns to the control that opened it.
     if (menuToggle?.checked) {
       menuToggle.checked = false;
-      menuToggle.focus();
+      menuToggle.focus({ preventScroll: true });
       return;
     }
     highlights.forEach((mark) => mark.replaceWith(mark.textContent));
