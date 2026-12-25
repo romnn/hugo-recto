@@ -1,7 +1,8 @@
 {{- $prev := false }}
 {{- $next := false }}
 {{- with site.GetPage (printf "/%s" (site.Params.recto.section | default "docs")) }}
-  {{- $order := partial "recto/nav-order.html" . }}
+  {{- /* The order is the same for every page, so it is built once. */}}
+  {{- $order := partialCached "recto/nav-order.html" . .Path }}
   {{- range $i, $p := $order }}
     {{- if eq $p $ }}
       {{- if gt $i 0 }}{{ $prev = index $order (sub $i 1) }}{{ end }}
