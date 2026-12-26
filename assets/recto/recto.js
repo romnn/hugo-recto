@@ -169,6 +169,12 @@ function showTab(group, choice) {
   }
 }
 
+// Shows the panel's tab, without changing the reader's remembered choice.
+function showPanel(panel) {
+  const tab = document.getElementById(panel.getAttribute("aria-labelledby"));
+  showTab(panel.parentElement, tab.dataset.choice);
+}
+
 function pickTab(tab) {
   const key = tab.closest(".tabs").dataset.group;
   for (const group of document.querySelectorAll(`.tabs[data-group="${CSS.escape(key)}"]`)) {
@@ -206,6 +212,16 @@ for (const group of document.querySelectorAll(".tabs")) {
     pickTab(tab);
   });
 }
+
+// An address of something inside a tab, such as a documented name, shows that tab.
+function revealTarget() {
+  const target = location.hash ? document.getElementById(idOf(location.hash.slice(1))) : null;
+  let panel = target?.closest(".tabs__panel[hidden]");
+  if (!panel) return;
+  for (; panel; panel = panel.parentElement.closest(".tabs__panel[hidden]")) showPanel(panel);
+  target.scrollIntoView();
+}
+window.addEventListener("hashchange", revealTarget);
 
 // Links within the page glide to their target once the reader starts clicking; see
 // `html[data-clicked]`. The capture phase sets it before the click's own scroll starts.
@@ -325,12 +341,14 @@ document.querySelector(".sidebar")?.addEventListener("click", (event) => {
 });
 
 // Marking the query's words, shared by the search's rows and preview and the page a result opens.
-// A pattern matches any of the words longer than a letter at the start of a word, and takes the
-// whole word, so `show` marks all of `ShowPetById`.
-// Words end at spaces and punctuation, as they do for the index.
-const WORD = "[^\\n\\r\\p{Z}\\p{P}]";
+// A pattern matches any of the words at the start of a word, and takes the whole word, so `show`
+// marks all of `ShowPetById`.
+// The index and the query are split into the same words: they end at spaces, punctuation and
+// symbols, so `--format=json|yaml` holds "format", "json" and "yaml".
+const WORD = "[^\\s\\p{Z}\\p{P}\\p{S}]";
+const wordsOf = (text) => text.match(new RegExp(`${WORD}+`, "gu")) ?? [];
 const wordPattern = (words) => {
-  const escaped = words.filter((word) => word.length > 1).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const escaped = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   return escaped.length > 0 ? new RegExp(`(?<!${WORD})(?:${escaped.join("|")})${WORD}*`, "giu") : null;
 };
 
@@ -347,6 +365,10 @@ const marked = (text, ranges) => {
   return fragment;
 };
 
+// Controls, line numbers, text for assistive technology and "On this page" are left out of what
+// the search matches, shows and marks.
+const CONTROLS = "button, .anchor, .code__lines, .visually-hidden, [role='tablist'], .toc-inline";
+
 // Marks the words of `pattern` wherever they occur in the text under `root`.
 // Only text is wrapped, so the elements that color code stay as they are; the marks are returned.
 const markIn = (root, pattern) => {
@@ -354,7 +376,7 @@ const markIn = (root, pattern) => {
   if (!pattern) return marks;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
+  while (walker.nextNode()) if (!walker.currentNode.parentElement.closest(CONTROLS)) nodes.push(walker.currentNode);
   for (const node of nodes) {
     const ranges = [...node.data.matchAll(pattern)].flatMap((found) => [found.index, found.index + found[0].length]);
     if (ranges.length === 0) continue;
@@ -386,11 +408,32 @@ if (highlightWords !== null) {
     const end = blocks.findIndex((block, index) => index > start && isHeading(block) && block.tagName <= heading.tagName);
     blocks = blocks.slice(start, end < 0 ? undefined : end);
   }
-  const pattern = wordPattern(highlightWords.split(" "));
+  const words = wordsOf(highlightWords);
+  const pattern = wordPattern(words);
   highlights = blocks.flatMap((block) => markIn(block, pattern));
+  // Each tab group shows the tab that holds the most of the words the text outside the tabs lacks,
+  // then the most of all words, and stays as it is when no other tab holds more.
+  const wordsIn = (marks) => {
+    const text = marks.map((mark) => mark.textContent).join(" ");
+    return words.filter((word) => wordPattern([word]).test(text));
+  };
+  const outside = wordsIn(highlights.filter((mark) => !mark.closest(".tabs")));
+  const held = (panel) => {
+    const found = wordsIn([...panel.querySelectorAll("mark")]);
+    // A word that is missing outside outweighs all that are not.
+    return found.length + words.length * found.filter((word) => !outside.includes(word)).length;
+  };
+  for (const group of document.querySelectorAll(".tabs")) {
+    const panels = [...group.querySelectorAll(":scope > .tabs__panel")];
+    const shown = panels.find((panel) => !panel.hidden);
+    const best = panels.reduce((best, panel) => (held(panel) > held(best) ? panel : best), shown);
+    if (best !== shown) showPanel(best);
+  }
   highlighted.searchParams.delete("highlight");
   history.replaceState(history.state, "", highlighted);
 }
+// After the words, because the address alone says which tab a documented name is in.
+revealTarget();
 
 // Search: the dialog matches the query against search.json, the index Hugo writes, and previews the
 // selected result; `openSearch` opens it, optionally with a query to run.
@@ -413,9 +456,6 @@ if (dialog) {
   let previewed = null;
   let selected = -1;
 
-  // Controls, line numbers, text for assistive technology and "On this page" are left out of what
-  // the search matches and shows.
-  const CONTROLS = "button, .anchor, .code__lines, .visually-hidden, [role='tablist'], .toc-inline";
   // Splits a page's text into its lead, the text before its first heading, and its sections, each
   // from a heading with an id at the top level of the text to the next one; nested content, such as
   // tabs, stays with the section that holds it.
@@ -488,11 +528,12 @@ if (dialog) {
       const words = new MiniSearch({
         // Breadcrumbs only place a result, so a word in a section's name does not rank every page below it.
         fields: ["title", "text"],
+        tokenize: wordsOf,
         searchOptions: { prefix: true, boost: { title: 3 } },
       });
       words.addAll(all.map(({ title, text }, id) => ({ id, title, text })));
       const names = new Fzf(all, { selector: (record) => record.title, casing: "smart-case" });
-      return { all, words, names, tokenize: MiniSearch.getDefault("tokenize"), processTerm: MiniSearch.getDefault("processTerm") };
+      return { all, words, names };
     });
     engine.catch(() => {
       engine = null;
@@ -585,27 +626,25 @@ if (dialog) {
   // corrected words are marked.
   // `#` before a query searches headings alone.
   // Each destination is listed once, at its best place.
-  const match = ({ all, words, names, tokenize, processTerm }, query) => {
+  const match = ({ all, words, names }, query) => {
     // The index's titles and text are composed (NFC) when it is read, so the query is too.
     let needle = query.slice(0, QUERY_LIMIT).trim().normalize("NFC");
     const headingsOnly = needle.startsWith("#");
     if (headingsOnly) needle = needle.slice(1).trim();
     const allowed = (record) => !headingsOnly || record.heading;
     if (!needle) return all.filter(allowed).map((record) => ({ type: "result", record, ranges: [], terms: [] }));
-    const queryWords = needle.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const queryWords = [...new Set(wordsOf(needle.toLowerCase()))];
 
     const exact = bare(needle);
     const spelled = all
       .filter((record) => allowed(record) && bare(record.title) === exact)
-      .map((record) => ({ type: "result", record, ranges: [0, withoutArgument(record.title).length], terms: [exact, ...queryWords] }));
+      .map((record) => ({ type: "result", record, ranges: [0, withoutArgument(record.title).length], terms: queryWords }));
     const settings = { combineWith: "AND", fields: headingsOnly ? ["title"] : undefined, filter: (result) => allowed(all[result.id]) };
-    const found = (results) =>
-      results.map((result) => {
-        const record = all[result.id];
-        return { type: "result", record, ranges: occurrences(record.title, result.terms), terms: result.terms };
-      });
+    const found = ({ id }, terms) => ({ type: "result", record: all[id], ranges: occurrences(all[id].title, terms), terms });
     // Words as typed match whole or by their start.
-    const worded = found(words.search(needle, { ...settings, prefix: true }));
+    // A result keeps them as typed, since its page shows the tab that holds the most of them, and
+    // one typed word may start several words of a record.
+    const worded = words.search(needle, { ...settings, prefix: true }).map((result) => found(result, queryWords));
     const abbreviated = names
       .find(needle.replace(/\s+/g, ""))
       .filter(({ item, positions }) => allowed(item) && abbreviates(item.title, positions))
@@ -618,22 +657,21 @@ if (dialog) {
     // only when `slips` allows it; a word is judged in each record, never across the whole index,
     // so a nearer word elsewhere cannot crowd out the one a record holds.
     const misspelled = () => {
-      const typed = [...new Set(tokenize(needle).map((word) => processTerm(word)).filter(Boolean))];
-      if (typed.length === 0) return [];
+      if (queryWords.length === 0) return [];
       const distances = new Map();
       const distance = (word, term) => {
         const key = `${word} ${term}`;
         if (!distances.has(key)) distances.set(key, slips(word, term));
         return distances.get(key);
       };
-      const queries = typed.map((word) => {
+      const queries = queryWords.map((word) => {
         const allowance = word.length < 3 ? 0 : word.length < 8 ? 1 : 2;
         return { queries: [word], fuzzy: allowance * 2 || false, boostDocument: (_, term) => (distance(word, term) <= allowance ? 1 : 0) };
       });
       const results = words.search({ combineWith: "AND", queries }, { ...settings, prefix: false, tokenize: (word) => [word], processTerm: (word) => word });
-      const cost = (result) => typed.reduce((sum, word) => sum + Math.min(...result.terms.map((term) => distance(word, term))), 0);
+      const cost = (result) => queryWords.reduce((sum, word) => sum + Math.min(...result.terms.map((term) => distance(word, term))), 0);
       // The sort is stable, so records of equal cost keep MiniSearch's order.
-      return found(results.map((result) => ({ result, cost: cost(result) })).sort((a, b) => a.cost - b.cost).map(({ result }) => result));
+      return results.map((result) => ({ result, cost: cost(result) })).sort((a, b) => a.cost - b.cost).map(({ result }) => found(result, result.terms));
     };
     const typos = spelled.length + worded.length + abbreviated.length === 0 ? misspelled() : [];
 
